@@ -172,6 +172,20 @@ async function main() {
     await waitFor(cdp, `(() => { const d = document.querySelector("#preview").contentDocument; return d && d.querySelector("h2[data-line]") !== null; })()`);
     check("プレビューに章が描画され、章バッジが付く", await cdp.eval(`document.querySelector("#preview").contentDocument.querySelector(".badge")?.textContent === "第1章 基本"`));
 
+    // テキストタブ：タグが印に置き換わり、複数行の HTML ブロックが畳まれる
+    await cdp.eval(`window.manualBuilder.appendSource("\\n\\n<div class=\\"todo\\">要確認の文</div>\\n\\n<table>\\n<tr><td>セル</td></tr>\\n</table>\\n"); "ok"`);
+    await cdp.eval(`document.querySelector("#view-text-button").click(); "ok"`);
+    await sleep(300);
+    const markers = await cdp.eval(`document.querySelectorAll("#source-editor .cm-tag-marker").length`);
+    const folds = await cdp.eval(`document.querySelectorAll("#source-editor .cm-foldPlaceholder").length`);
+    const textShown = await cdp.eval(`document.querySelector("#source-editor .cm-content").textContent`);
+    check("テキストタブでタグが印になり、文章は残る", markers >= 2 && textShown.includes("要確認の文") && !textShown.includes('<div class="todo">'), `markers=${markers}`);
+    check("テキストタブで複数行の HTML ブロックが畳まれる", folds >= 1, `folds=${folds}`);
+    await cdp.eval(`document.querySelector("#view-source-button").click(); "ok"`);
+    await sleep(300);
+    const markersAfter = await cdp.eval(`document.querySelectorAll("#source-editor .cm-tag-marker, #source-editor .cm-foldPlaceholder").length`);
+    check("Markdown タブに戻すとタグがそのまま見える", markersAfter === 0 && (await cdp.eval(`document.querySelector("#source-editor .cm-content").textContent`)).includes('<div class="todo">'));
+
     // 編集 → 自動保存 → プレビュー更新
     await cdp.eval(`window.manualBuilder.appendSource("\\n\\n## 追記した見出し\\n\\n追記本文\\n"); "ok"`);
     await waitFor(cdp, `document.querySelector("#preview").contentDocument.body.innerHTML.includes("追記した見出し")`, 5000);

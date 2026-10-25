@@ -93,8 +93,9 @@
       <div id="editor" class="editor" hidden>
         <div class="editor-toolbar">
           <div class="seg" role="tablist" aria-label="コード表示の切り替え">
-            <button id="view-source-button" type="button" class="active" role="tab" aria-selected="true">Markdown</button>
-            <button id="view-html-button" type="button" role="tab" aria-selected="false">HTML</button>
+            <button id="view-text-button" type="button" role="tab" aria-selected="false" title="タグを隠して文章だけを編集します（タグは Markdown で編集）">テキスト</button>
+            <button id="view-source-button" type="button" class="active" role="tab" aria-selected="true" title="Markdown・JSON のソースをそのまま編集します">Markdown</button>
+            <button id="view-html-button" type="button" role="tab" aria-selected="false" title="生成された HTML（読み取り専用）">HTML</button>
           </div>
           <label class="check"><input id="toggle-preview" type="checkbox" checked> プレビュー</label>
           <span class="sep"></span>

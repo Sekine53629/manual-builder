@@ -1,8 +1,9 @@
 // CodeMirror 6 のラッパー：ソース（Markdown / JSON）と HTML 表示の 2 つのエディタに共通の操作を提供する
 import { basicSetup } from "codemirror";
-import { EditorView, keymap } from "@codemirror/view";
-import { Compartment, EditorState } from "@codemirror/state";
+import { Decoration, EditorView, ViewPlugin, WidgetType, keymap, type DecorationSet, type ViewUpdate } from "@codemirror/view";
+import { Compartment, EditorState, RangeSetBuilder, type Text } from "@codemirror/state";
 import { indentWithTab } from "@codemirror/commands";
+import { foldEffect, unfoldAll } from "@codemirror/language";
 import { markdown } from "@codemirror/lang-markdown";
 import { json } from "@codemirror/lang-json";
 import { html } from "@codemirror/lang-html";
@@ -40,10 +41,106 @@ function languageExtension(language: EditorLanguage) {
   }
 }
 
+// ---- テキスト表示（タグを隠す）--------------------------------------------------------------
+
+/** 複数行の HTML ブロック（`<` で始まる行から空行まで）。先頭行は残し、2 行目以降を畳む */
+export function htmlBlockFoldRanges(doc: Text): { from: number; to: number }[] {
+  const ranges: { from: number; to: number }[] = [];
+  const count = doc.lines;
+  let i = 1;
+  while (i <= count) {
+    const line = doc.line(i);
+    if (/^\s*<(?!\/)[a-zA-Z!]/.test(line.text)) {
+      let last = i;
+      while (last + 1 <= count && doc.line(last + 1).text.trim() !== "") {
+        last += 1;
+      }
+      if (last > i) {
+        ranges.push({ from: line.to, to: doc.line(last).to });
+      }
+      i = last + 1;
+    } else {
+      i += 1;
+    }
+  }
+  return ranges;
+}
+
+const TAG_PATTERN = /<\/?[a-zA-Z][^<>]*>/g;
+
+/** タグの代わりに出す小さな印（例: ⟨todo⟩ ⟨/div⟩） */
+class TagMarker extends WidgetType {
+  constructor(readonly label: string) {
+    super();
+  }
+
+  override eq(other: TagMarker): boolean {
+    return other.label === this.label;
+  }
+
+  override toDOM(): HTMLElement {
+    const span = document.createElement("span");
+    span.className = "cm-tag-marker";
+    span.textContent = this.label;
+    span.title = "タグ（Markdown タブで編集できます）";
+    return span;
+  }
+
+  override ignoreEvent(): boolean {
+    return false;
+  }
+}
+
+function tagLabel(tag: string): string {
+  if (tag.startsWith("</")) {
+    return `⟨/${tag.slice(2, -1).trim().split(/\s/)[0]}⟩`;
+  }
+  const cls = /class="([^"]+)"/.exec(tag);
+  const name = tag.slice(1, -1).trim().split(/\s/)[0];
+  return `⟨${cls ? cls[1] : name}⟩`;
+}
+
+/** 見えている範囲のタグを印に置き換える（テキスト表示用） */
+const hideTagsPlugin = ViewPlugin.fromClass(
+  class {
+    decorations: DecorationSet;
+
+    constructor(view: EditorView) {
+      this.decorations = this.build(view);
+    }
+
+    update(update: ViewUpdate): void {
+      if (update.docChanged || update.viewportChanged) {
+        this.decorations = this.build(update.view);
+      }
+    }
+
+    private build(view: EditorView): DecorationSet {
+      const builder = new RangeSetBuilder<Decoration>();
+      for (const { from, to } of view.visibleRanges) {
+        const text = view.state.doc.sliceString(from, to);
+        TAG_PATTERN.lastIndex = 0;
+        let match: RegExpExecArray | null;
+        while ((match = TAG_PATTERN.exec(text)) !== null) {
+          const start = from + match.index;
+          builder.add(start, start + match[0].length, Decoration.replace({ widget: new TagMarker(tagLabel(match[0])) }));
+        }
+      }
+      return builder.finish();
+    }
+  },
+  {
+    decorations: (plugin) => plugin.decorations,
+    provide: (plugin) => EditorView.atomicRanges.of((view) => view.plugin(plugin)?.decorations ?? Decoration.none),
+  },
+);
+
 export class PaneEditor {
   readonly view: EditorView;
   private readonly languageCompartment = new Compartment();
   private readonly readOnlyCompartment = new Compartment();
+  private readonly textModeCompartment = new Compartment();
+  private textMode = false;
   private suppressChange = false;
 
   constructor(parent: HTMLElement, options: PaneEditorOptions) {
@@ -58,6 +155,7 @@ export class PaneEditor {
           EditorView.lineWrapping,
           this.languageCompartment.of(languageExtension(options.language)),
           this.readOnlyCompartment.of([EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly)]),
+          this.textModeCompartment.of([]),
           EditorView.updateListener.of((update) => {
             if (update.docChanged && !this.suppressChange && options.onChange) {
               options.onChange(update.state.doc.toString());
@@ -109,6 +207,33 @@ export class PaneEditor {
       this.view.dispatch({ changes: { from: 0, to: this.view.state.doc.length, insert: text } });
     } finally {
       this.suppressChange = false;
+    }
+    if (this.textMode) {
+      this.foldHtmlBlocks();
+    }
+  }
+
+  /**
+   * テキスト表示：タグを印に置き換え、複数行の HTML ブロックを畳む。
+   * 文章だけを編集したいときの表示で、タグ自体は Markdown 表示で編集する
+   */
+  setTextMode(on: boolean): void {
+    if (this.textMode === on) {
+      return;
+    }
+    this.textMode = on;
+    this.view.dispatch({ effects: this.textModeCompartment.reconfigure(on ? [hideTagsPlugin] : []) });
+    if (on) {
+      this.foldHtmlBlocks();
+    } else {
+      unfoldAll(this.view);
+    }
+  }
+
+  private foldHtmlBlocks(): void {
+    const effects = htmlBlockFoldRanges(this.view.state.doc).map((range) => foldEffect.of(range));
+    if (effects.length > 0) {
+      this.view.dispatch({ effects });
     }
   }
 

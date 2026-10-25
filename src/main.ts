@@ -105,6 +105,7 @@ const ui = {
   welcomeSavedName: byId<HTMLElement>("welcome-saved-name"),
   reconnect: byId<HTMLButtonElement>("reconnect-button"),
   editor: byId<HTMLElement>("editor"),
+  viewTextButton: byId<HTMLButtonElement>("view-text-button"),
   viewSourceButton: byId<HTMLButtonElement>("view-source-button"),
   viewHtmlButton: byId<HTMLButtonElement>("view-html-button"),
   togglePreview: byId<HTMLInputElement>("toggle-preview"),
@@ -465,8 +466,10 @@ function abbreviateDataUris(html: string): string {
   return html.replace(DATA_URI_PATTERN, "$1…");
 }
 
-/** いま表示しているコードペイン（Markdown/JSON のソース、または生成 HTML） */
-let codeView: "source" | "html" = "source";
+/** コードペインの表示：text＝タグを隠したソース、source＝Markdown/JSON のソース、html＝生成 HTML */
+type CodeView = "text" | "source" | "html";
+const CODE_VIEW_KEY = "manual-builder.codeView";
+let codeView: CodeView = "source";
 /** HTML ペインが隠れている間に生成した最新の HTML（表示したときに流し込む） */
 let pendingHtmlText: string | undefined;
 
@@ -480,14 +483,22 @@ function setHtmlViewText(text: string): void {
   }
 }
 
-function setCodeView(view: "source" | "html"): void {
+function setCodeView(view: CodeView): void {
   codeView = view;
-  ui.sourcePane.hidden = view !== "source";
+  localStorage.setItem(CODE_VIEW_KEY, view);
+  ui.sourcePane.hidden = view === "html";
   ui.htmlPane.hidden = view !== "html";
-  ui.viewSourceButton.classList.toggle("active", view === "source");
-  ui.viewHtmlButton.classList.toggle("active", view === "html");
-  ui.viewSourceButton.setAttribute("aria-selected", String(view === "source"));
-  ui.viewHtmlButton.setAttribute("aria-selected", String(view === "html"));
+  const buttons: [HTMLButtonElement, CodeView][] = [
+    [ui.viewTextButton, "text"],
+    [ui.viewSourceButton, "source"],
+    [ui.viewHtmlButton, "html"],
+  ];
+  for (const [button, key] of buttons) {
+    button.classList.toggle("active", view === key);
+    button.setAttribute("aria-selected", String(view === key));
+  }
+  // テキスト表示：タグを印に置き換え、複数行の HTML ブロックを畳む（同じソースを別の見せ方で編集する）
+  sourceEditor.setTextMode(view === "text");
   if (view === "html" && pendingHtmlText !== undefined) {
     htmlEditor.setText(pendingHtmlText);
     pendingHtmlText = undefined;
@@ -2018,8 +2029,13 @@ function setupEvents(): void {
     }
   });
 
+  ui.viewTextButton.addEventListener("click", () => setCodeView("text"));
   ui.viewSourceButton.addEventListener("click", () => setCodeView("source"));
   ui.viewHtmlButton.addEventListener("click", () => setCodeView("html"));
+  const savedView = localStorage.getItem(CODE_VIEW_KEY);
+  if (savedView === "text" || savedView === "html") {
+    setCodeView(savedView);
+  }
   ui.togglePreview.addEventListener("change", () => {
     ui.previewPane.hidden = !ui.togglePreview.checked;
   });
