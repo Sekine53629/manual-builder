@@ -23,7 +23,7 @@
 }
 
 html {
-  font-family: "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic", "YuGothic", "Meiryo", "Hiragino Sans", system-ui, sans-serif;
+  font-family: "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic", "YuGothic", "Meiryo", "Hiragino Sans", "IPAexGothic", "IPAGothic", system-ui, sans-serif;
   font-size: 11pt;
   line-height: 1.75;
   color: var(--text);
@@ -785,7 +785,7 @@ body.theme-document {
   --note-bg: transparent;
   --note-border: #333;
   --strong: #000;
-  font-family: "Noto Serif CJK JP", "Noto Serif JP", "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "MS Mincho", serif;
+  font-family: "Noto Serif CJK JP", "Noto Serif JP", "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "MS Mincho", "IPAexMincho", "IPAMincho", serif;
   color: #000;
   line-height: 1.8;
 }
