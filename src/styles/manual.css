@@ -104,6 +104,39 @@ th {
   font-weight: 700;
 }
 
+/* ---- 定型書式（合意書・報告書など） ------------------------------------------ */
+/* 差し込み項目 {{名前}} の値が無いときの記入欄 */
+.fill-blank {
+  display: inline-block;
+  min-width: 8em;
+  height: 1.1em;
+  border-bottom: 1px solid #333;
+  vertical-align: text-bottom;
+}
+
+/* 書式本体: <div class="form-sheet"> … </div>。罫線を濃くし、印刷で 1 ページに収める */
+.form-sheet {
+  break-inside: avoid;
+}
+
+.form-sheet table th,
+.form-sheet table td {
+  border-color: #333;
+}
+
+/* 宛先・発信者などを右寄せにする行: <div class="form-right">…</div> */
+.form-right {
+  text-align: right;
+}
+
+/* 記名押印欄など、高さのある記入欄: <div class="form-box"></div> */
+.form-box {
+  min-height: 18mm;
+  border: 1px solid #333;
+  margin: 4px 0 8px;
+  padding: 4px 6px;
+}
+
 blockquote {
   margin: 6px 0;
   padding: 6px 12px;

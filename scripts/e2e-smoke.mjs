@@ -293,6 +293,27 @@ async function main() {
     }
     check("書き出した統合版にカスタム表紙が使われ、編集用属性は含まれない", exported2.includes('class="cover cover-page"') && exported2.includes(`left:${title.x}mm`) && !exported2.includes("data-el"));
 
+    // 定型書式: 一覧から章に複製 → 差し込み項目 → 定型書式に登録
+    check("組み込みの定型書式が一覧に並ぶ", (await cdp.eval(`document.querySelectorAll("#template-list .template-badge.builtin").length`)) >= 5);
+    const chapterCount = await cdp.eval(`document.querySelectorAll("#chapter-list li:not(.cover-row)").length`);
+    await cdp.eval(`(() => { document.querySelector("#template-section").open = true;
+      Array.from(document.querySelectorAll("#template-list .template-item")).find((b) => b.textContent.includes("処方修正報告書")).click(); return "ok"; })()`);
+    await waitFor(cdp, `document.querySelectorAll("#chapter-list li:not(.cover-row)").length === ${chapterCount + 1}`);
+    const copied = await readFakeText(cdp, "chapters/03-change-report.md");
+    check("定型書式が chapters/ に複製され、複製元が残る", copied.includes("template: builtin:gigi-protocol/03-change-report.md@1.0") && !copied.includes("category:"));
+    await waitFor(cdp, `document.querySelector("#preview").contentDocument.querySelector(".fill-blank") !== null`, 5000);
+    check("値の無い差し込み項目が記入欄になる", true);
+    await cdp.eval(`(() => { const t = document.querySelector("#manual-variables"); t.value = "医療機関名=テスト記念病院"; t.dispatchEvent(new Event("input")); return "ok"; })()`);
+    await waitFor(cdp, `document.querySelector("#preview").contentDocument.body.textContent.includes("テスト記念病院")`, 5000);
+    await waitFor(cdp, `document.querySelector("#save-status").textContent === "保存済み"`, 5000);
+    const manifest3 = JSON.parse(await readFakeText(cdp, "manual.json"));
+    check("差し込み項目が manual.json の variables に保存され、プレビューに入る", manifest3.variables?.["医療機関名"] === "テスト記念病院");
+    await cdp.eval(`document.querySelector("#save-template-button").click(); "ok"`);
+    await waitFor(cdp, `document.querySelector("#template-dialog").open`);
+    await cdp.eval(`(() => { document.querySelector("#template-category").value = "テスト分類"; document.querySelector("#template-dialog form").requestSubmit(); return "ok"; })()`);
+    await waitFor(cdp, `document.querySelectorAll("#template-list .template-badge.user").length === 1`);
+    check("開いている章を定型書式に登録すると一覧に「登録」として出る", await cdp.eval(`Array.from(document.querySelectorAll("#template-list .template-category")).some((e) => e.textContent === "テスト分類")`));
+
     check("コンソールにエラーが無い", consoleErrors.length === 0, consoleErrors.slice(0, 3).join(" | "));
 
     // 目視確認用に画面を保存する

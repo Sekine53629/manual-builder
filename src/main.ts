@@ -23,11 +23,16 @@ import {
   createProject,
   ensurePermission,
   listProjects,
+  listUserTemplates,
   loadSavedRoot,
+  openTemplateDir,
   pickRootDirectory,
   supportsFileSystemAccess,
 } from "./project-store";
 import manualCss from "./styles/manual.css?raw";
+import { builtinTemplates } from "./builtin-templates";
+import { USER_TEMPLATE_DIR, groupTemplates, instantiateTemplate, safeFileName, toTemplateText, type FormTemplate } from "./core/templates";
+import { formatVariableLines, parseVariableLines } from "./core/variables";
 
 const MAX_MESSAGES = 40;
 const SAVE_DELAY_MS = 600;
@@ -59,6 +64,8 @@ const pendingWrites = new Map<string, string>();
  */
 let editingPath: string | undefined;
 let manifestDirty = false;
+/** 組み込み + 保存フォルダ（_templates/）の定型書式 */
+let templates: FormTemplate[] = builtinTemplates();
 
 function byId<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -86,6 +93,21 @@ const ui = {
   notes: byId<HTMLTextAreaElement>("manual-notes"),
   book: byId<HTMLInputElement>("manual-book"),
   autoNumber: byId<HTMLInputElement>("manual-autonumber"),
+  variables: byId<HTMLTextAreaElement>("manual-variables"),
+  templateCount: byId<HTMLElement>("template-count"),
+  templateList: byId<HTMLUListElement>("template-list"),
+  saveTemplate: byId<HTMLButtonElement>("save-template-button"),
+  insertTemplateField: byId<HTMLElement>("insert-template-field"),
+  insertTemplate: byId<HTMLSelectElement>("insert-template"),
+  insertTemplateNote: byId<HTMLElement>("insert-template-note"),
+  templateDialog: byId<HTMLDialogElement>("template-dialog"),
+  templateSource: byId<HTMLElement>("template-source"),
+  templateCategory: byId<HTMLInputElement>("template-category"),
+  templateCategories: byId<HTMLDataListElement>("template-categories"),
+  templateFile: byId<HTMLInputElement>("template-file"),
+  templateDescription: byId<HTMLInputElement>("template-description"),
+  templateVersion: byId<HTMLInputElement>("template-version"),
+  templateCancel: byId<HTMLButtonElement>("template-cancel"),
   chapterList: byId<HTMLOListElement>("chapter-list"),
   chapterCount: byId<HTMLElement>("chapter-count"),
   groupOptions: byId<HTMLDataListElement>("group-options"),
@@ -1036,6 +1058,7 @@ async function openInsertDialog(at: number): Promise<void> {
   }
   insertAt = at;
   ui.insertKind.value = "markdown";
+  fillTemplateSelect();
   ui.insertFile.value = "";
   ui.insertTitle.value = "";
   const prev = manifest.chapters[Math.min(at, manifest.chapters.length) - 1];
@@ -1055,8 +1078,41 @@ async function openInsertDialog(at: number): Promise<void> {
 
 function updateInsertFields(): void {
   const existing = ui.insertKind.value === "existing";
+  const fromTemplate = ui.insertKind.value === "template";
   ui.insertFileField.hidden = existing;
   ui.insertExistingField.hidden = !existing;
+  ui.insertTemplateField.hidden = !fromTemplate;
+  ui.insertTemplateNote.hidden = !fromTemplate;
+  const template = templates.find((t) => t.key === ui.insertTemplate.value);
+  ui.insertTemplateNote.textContent = template ? describeTemplate(template) : "";
+  ui.insertTitle.placeholder = fromTemplate ? "空欄なら書式のタイトル" : "原稿の見出しになります";
+}
+
+function fillTemplateSelect(): void {
+  const groups = [...groupTemplates(templates)].map(([category, list]) => {
+    const optgroup = document.createElement("optgroup");
+    optgroup.label = category;
+    optgroup.append(
+      ...list.map((template) => {
+        const option = document.createElement("option");
+        option.value = template.key;
+        option.textContent = `${template.title}${template.origin === "user" ? "（登録）" : ""}`;
+        return option;
+      }),
+    );
+    return optgroup;
+  });
+  ui.insertTemplate.replaceChildren(...groups);
+}
+
+function describeTemplate(template: FormTemplate): string {
+  const parts = [
+    template.description,
+    template.version ? `版 ${template.version}` : "",
+    template.origin === "user" ? `${USER_TEMPLATE_DIR}/${template.path}` : "組み込み",
+    template.variables.length > 0 ? `差し込み項目: ${template.variables.join("、")}` : "",
+  ];
+  return parts.filter(Boolean).join(" ／ ");
 }
 
 async function submitInsert(): Promise<void> {
@@ -1068,7 +1124,13 @@ async function submitInsert(): Promise<void> {
     const title = ui.insertTitle.value.trim() || "新しい章";
     const group = ui.insertGroup.value.trim() || undefined;
     let file: string;
-    if (kind === "existing") {
+    if (kind === "template") {
+      const template = templates.find((t) => t.key === ui.insertTemplate.value);
+      if (!template) {
+        throw new Error("定型書式を選んでください");
+      }
+      file = await writeTemplateChapter(template, ui.insertTitle.value.trim(), ui.insertFile.value.trim());
+    } else if (kind === "existing") {
       file = ui.insertExisting.value;
       if (!file) {
         throw new Error("追加できるファイルがありません");
@@ -1099,6 +1161,141 @@ async function submitInsert(): Promise<void> {
   }
 }
 
+// ---- 定型書式 ------------------------------------------------------------------
+
+/** 書式を chapters/ に複製する。ファイル名が重なるときは -2, -3… を付ける。戻り値は章のパス */
+async function writeTemplateChapter(template: FormTemplate, title: string, fileName: string): Promise<string> {
+  if (!project) {
+    throw new Error("プロジェクトが開かれていません");
+  }
+  const base = (safeFileName(fileName) || (template.path.split("/").pop() ?? "template.md")).replace(/\.(md|markdown)$/i, "");
+  let file = `${PROJECT_LAYOUT.chapters}/${base}.md`;
+  for (let n = 2; await project.exists(file); n += 1) {
+    if (fileName) {
+      throw new Error(`${file} は既にあります`);
+    }
+    file = `${PROJECT_LAYOUT.chapters}/${base}-${n}.md`;
+  }
+  await project.writeText(file, instantiateTemplate(template, title || undefined));
+  return file;
+}
+
+async function refreshTemplates(): Promise<void> {
+  let user: FormTemplate[] = [];
+  if (root) {
+    try {
+      user = await listUserTemplates(root);
+    } catch (error) {
+      logMessage(`定型書式（${USER_TEMPLATE_DIR}/）を読めませんでした: ${(error as Error).message}`, "warn");
+    }
+  }
+  templates = [...builtinTemplates(), ...user];
+  renderTemplateList();
+}
+
+function renderTemplateList(): void {
+  ui.templateCount.textContent = `（${templates.length}）`;
+  const items: HTMLLIElement[] = [];
+  for (const [category, list] of groupTemplates(templates)) {
+    const head = document.createElement("li");
+    head.className = "template-category";
+    head.textContent = category;
+    items.push(head);
+    for (const template of list) {
+      const li = document.createElement("li");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "template-item";
+      button.disabled = !project;
+      button.title = `${describeTemplate(template)}\nクリックで選んでいる章の直後に複製します`;
+      const name = document.createElement("span");
+      name.textContent = template.title;
+      const badge = document.createElement("small");
+      badge.className = `template-badge ${template.origin}`;
+      badge.textContent = `${template.origin === "user" ? "登録" : "組込"}${template.version ? ` v${template.version}` : ""}`;
+      button.append(name, badge);
+      button.addEventListener("click", () => void insertTemplateChapter(template));
+      li.append(button);
+      items.push(li);
+    }
+  }
+  ui.templateList.replaceChildren(...items);
+  ui.templateCategories.replaceChildren(
+    ...[...groupTemplates(templates).keys()].map((category) => {
+      const option = document.createElement("option");
+      option.value = category;
+      return option;
+    }),
+  );
+}
+
+/** 定型書式一覧のクリック: 選んでいる章の直後（無ければ末尾）に複製して開く */
+async function insertTemplateChapter(template: FormTemplate): Promise<void> {
+  if (!project || !manifest) {
+    logMessage("先にプロジェクトを開いてください", "warn");
+    return;
+  }
+  try {
+    const at = currentIndex >= 0 && !coverSelected ? currentIndex + 1 : manifest.chapters.length;
+    const file = await writeTemplateChapter(template, "", "");
+    const prev = manifest.chapters[at - 1];
+    manifest.chapters.splice(at, 0, { file, group: prev?.group });
+    currentIndex = at;
+    coverSelected = false;
+    markManifestDirty();
+    logMessage(`定型書式「${template.title}」から章を作りました: ${file}`);
+    await rebuild();
+    await showChapterInEditor();
+    renderOutput();
+  } catch (error) {
+    logMessage(`定型書式から章を作れませんでした: ${(error as Error).message}`, "error");
+  }
+}
+
+function openTemplateDialog(): void {
+  const chapter = assembled?.chapters[currentIndex];
+  if (!root || coverSelected || !chapter || chapter.chapter.kind !== "markdown" || !chapter.sourcePath) {
+    logMessage("定型書式に登録できるのは Markdown の章です。章を選んでから押してください", "warn");
+    return;
+  }
+  ui.templateSource.textContent = `登録する章: ${chapter.sourcePath}（保存先: ${root.name}/${USER_TEMPLATE_DIR}/分類/ファイル名）`;
+  ui.templateFile.value = chapter.sourcePath.split("/").pop() ?? "";
+  ui.templateCategory.value = "";
+  ui.templateDescription.value = "";
+  ui.templateVersion.value = "1.0";
+  ui.templateDialog.showModal();
+}
+
+async function submitTemplate(): Promise<void> {
+  const chapter = assembled?.chapters[currentIndex];
+  if (!root || !chapter?.sourcePath) {
+    return;
+  }
+  try {
+    await flushWrites();
+    const category = safeFileName(ui.templateCategory.value.trim()) || "その他";
+    let name = safeFileName(ui.templateFile.value.trim()) || "template";
+    if (!/\.(md|markdown)$/i.test(name)) {
+      name += ".md";
+    }
+    const source = editingPath === chapter.sourcePath ? sourceEditor.getText() : (chapter.sourceText ?? "");
+    const text = toTemplateText(source, {
+      category: ui.templateCategory.value.trim() || "その他",
+      description: ui.templateDescription.value,
+      version: ui.templateVersion.value,
+    });
+    const dir = await openTemplateDir(root, true);
+    if (!dir) {
+      throw new Error(`${USER_TEMPLATE_DIR}/ を作れません`);
+    }
+    await dir.writeText(`${category}/${name}`, text);
+    logMessage(`定型書式に登録しました: ${USER_TEMPLATE_DIR}/${category}/${name}`);
+    await refreshTemplates();
+  } catch (error) {
+    logMessage(`定型書式に登録できませんでした: ${(error as Error).message}`, "error");
+  }
+}
+
 // ---- マニュアル情報 ------------------------------------------------------------
 
 function syncUiFromManifest(): void {
@@ -1113,6 +1310,7 @@ function syncUiFromManifest(): void {
   ui.notes.value = (manifest.coverNotes ?? []).join("\n");
   ui.book.checked = manifest.book ?? false;
   ui.autoNumber.checked = manifest.autoNumberGroups ?? false;
+  ui.variables.value = formatVariableLines(manifest.variables);
 }
 
 function syncManifestFromUi(): void {
@@ -1127,6 +1325,12 @@ function syncManifestFromUi(): void {
   manifest.coverNotes = ui.notes.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
   manifest.book = ui.book.checked;
   manifest.autoNumberGroups = ui.autoNumber.checked;
+  const variables = parseVariableLines(ui.variables.value);
+  if (Object.keys(variables).length > 0) {
+    manifest.variables = variables;
+  } else {
+    delete manifest.variables;
+  }
   markManifestDirty();
   scheduleRebuild();
 }
@@ -1792,9 +1996,10 @@ function printManual(): void {
 // ---- 保存フォルダとプロジェクト ------------------------------------------------------
 
 function setProjectControlsEnabled(enabled: boolean): void {
-  for (const el of [ui.newProject, ui.reload, ui.printButton, ui.exportButton, ui.appendChapter, ui.fileInput]) {
+  for (const el of [ui.newProject, ui.reload, ui.printButton, ui.exportButton, ui.appendChapter, ui.fileInput, ui.saveTemplate]) {
     el.disabled = !enabled;
   }
+  renderTemplateList();
 }
 
 async function openRoot(handle: FileSystemDirectoryHandle): Promise<void> {
@@ -1804,6 +2009,7 @@ async function openRoot(handle: FileSystemDirectoryHandle): Promise<void> {
   ui.newProject.disabled = false;
   ui.reload.disabled = false;
   await refreshProjectList();
+  await refreshTemplates();
   const last = localStorage.getItem(LAST_PROJECT_KEY);
   const names = Array.from(ui.projectSelect.options).map((o) => o.value);
   const target = last && names.includes(last) ? last : names[0];
@@ -1993,7 +2199,7 @@ function setupEvents(): void {
   ui.exportButton.addEventListener("click", () => void exportHtml());
   ui.printButton.addEventListener("click", printManual);
 
-  for (const input of [ui.title, ui.subtitle, ui.author, ui.version, ui.date, ui.notes]) {
+  for (const input of [ui.title, ui.subtitle, ui.author, ui.version, ui.date, ui.notes, ui.variables]) {
     input.addEventListener("input", syncManifestFromUi);
   }
   ui.book.addEventListener("change", syncManifestFromUi);
@@ -2001,6 +2207,10 @@ function setupEvents(): void {
 
   ui.appendChapter.addEventListener("click", () => void openInsertDialog(manifest?.chapters.length ?? 0));
   ui.insertKind.addEventListener("change", updateInsertFields);
+  ui.insertTemplate.addEventListener("change", updateInsertFields);
+  ui.saveTemplate.addEventListener("click", openTemplateDialog);
+  ui.templateCancel.addEventListener("click", () => ui.templateDialog.close());
+  ui.templateDialog.querySelector("form")?.addEventListener("submit", () => void submitTemplate());
   ui.insertCancel.addEventListener("click", () => ui.insertDialog.close());
   ui.insertDialog.querySelector("form")?.addEventListener("submit", () => void submitInsert());
   ui.coverElType.addEventListener("change", updateCoverDialogFields);
@@ -2056,6 +2266,7 @@ function setupEvents(): void {
 async function start(): Promise<void> {
   setupEvents();
   updateSaveStatus();
+  renderTemplateList();
   if (!supportsFileSystemAccess()) {
     ui.welcomeUnsupported.hidden = false;
     ui.welcomeOpen.disabled = true;

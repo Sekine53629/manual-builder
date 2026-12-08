@@ -6,6 +6,7 @@ import { sanitizeSvg } from "./svg";
 import { isMenuCatalog, type MenuCatalog } from "./catalog";
 import { DEFAULT_CATALOG_TITLE } from "./catalog-page";
 import { isCoverDesign } from "./cover";
+import { substituteText, variablesForManual } from "./variables";
 
 /** プロジェクトフォルダの標準構成 */
 export const PROJECT_LAYOUT = {
@@ -52,6 +53,8 @@ export interface Manifest {
   images?: string[];
   /** 図（SVG）を探すフォルダ。再帰的に読む。省略時は images と同じ */
   figures?: string[];
+  /** 差し込み項目 `{{名前}}` の値（薬局名・医療機関名など）。無い項目は記入欄になる */
+  variables?: Record<string, string>;
   chapters: ManifestChapter[];
 }
 
@@ -178,6 +181,9 @@ export async function assembleManual(manifest: Manifest, files: ProjectFiles): P
     manual.coverNotes = manifest.coverNotes ?? [];
     manual.book = manifest.book ?? false;
     manual.autoNumberGroups = manifest.autoNumberGroups ?? false;
+    if (manifest.variables && Object.keys(manifest.variables).length > 0) {
+      manual.variables = { ...manifest.variables };
+    }
 
     if (manifest.catalog) {
       try {
@@ -298,7 +304,7 @@ async function loadChapter(entry: ManifestChapter, files: ProjectFiles, manual: 
     const chapter: Chapter = {
       id: nextId(),
       kind: "markdown",
-      title: extractTitle(text, sourceName.replace(/\.(md|markdown)$/i, "")),
+      title: substituteText(extractTitle(text, sourceName.replace(/\.(md|markdown)$/i, "")), variablesForManual(manual)),
       sourceName,
       group,
       displayTitle: entry.title,

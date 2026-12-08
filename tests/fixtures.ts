@@ -1,3 +1,4 @@
+import type { ProjectFiles } from "../src/core/project";
 // テスト用の小さなカタログと画像
 import type { MenuCatalog } from "../src/core/catalog";
 import type { ImageAsset, StepsData } from "../src/core/types";
@@ -71,3 +72,23 @@ export const SAMPLE_STEPS: StepsData = {
   cautions: ["期限欄は消してから登録する"],
   notes: "内部メモ（出力しない）",
 };
+
+/** メモリ上のファイル群で ProjectFiles を実装する */
+export function memoryFiles(entries: Record<string, string | Uint8Array>): ProjectFiles {
+  return {
+    async readText(path) {
+      const v = entries[path];
+      if (v === undefined || typeof v !== "string") {
+        throw new Error(`no file: ${path}`);
+      }
+      return v;
+    },
+    async readDataUri(path) {
+      return `data:image/png;base64,${Buffer.from(path).toString("base64")}`;
+    },
+    async list(dir) {
+      const prefix = `${dir.replace(/\/$/, "")}/`;
+      return Object.keys(entries).filter((k) => k.startsWith(prefix));
+    },
+  };
+}

@@ -39,6 +39,8 @@
           <label class="field"><span>表紙の補足（1 行 1 項目）</span><textarea id="manual-notes" rows="2"></textarea></label>
           <label class="check"><input id="manual-book" type="checkbox"> 統合版として出力（表紙・全体目次・章バッジ）</label>
           <label class="check"><input id="manual-autonumber" type="checkbox"> グループに「第N章」を並び順で自動採番</label>
+          <label class="field"><span>差し込み項目（1 行に「名前=値」）</span><textarea id="manual-variables" rows="4" placeholder="薬局名=〇〇薬局&#10;医療機関名=〇〇病院"></textarea></label>
+          <p class="hint">原稿の <code>{{名前}}</code> がこの値に置き換わります。値が空の項目は記入欄（下線の空欄）になります。</p>
         </div>
       </details>
 
@@ -52,6 +54,15 @@
         <div id="unused-files" class="unused-files"></div>
         <p class="hint">章をクリックすると編集できます。「＋」でその章の直後に挿入、グループに同じ名前を入れた連続する章が 1 つの章（第N章）にまとまります。</p>
       </section>
+
+      <details class="pane-section" id="template-section">
+        <summary>定型書式 <small id="template-count" class="count"></small></summary>
+        <ul id="template-list" class="template-list"></ul>
+        <div class="insert-row">
+          <button id="save-template-button" type="button" class="small" disabled title="開いている Markdown の章を、保存フォルダの _templates/ に定型書式として登録します">開いている章を定型書式に登録</button>
+        </div>
+        <p class="hint">書式をクリックすると、選んでいる章の直後に章として複製します。組み込みの書式はアプリに同梱、登録した書式は保存フォルダの <code>_templates/</code> に .md で保存され、どのプロジェクトからも使えます。</p>
+      </details>
 
       <section class="pane-section">
         <h2>素材 <small id="asset-count" class="count"></small></h2>
@@ -177,9 +188,12 @@
         <select id="insert-kind">
           <option value="markdown">新しい Markdown 原稿</option>
           <option value="steps">新しい手順 JSON</option>
+          <option value="template">定型書式から作成</option>
           <option value="existing">chapters/ にある既存ファイル</option>
         </select>
       </label>
+      <label class="field" id="insert-template-field" hidden><span>定型書式</span><select id="insert-template"></select></label>
+      <p class="hint" id="insert-template-note" hidden></p>
       <label class="field" id="insert-file-field"><span>ファイル名（chapters/ 内）</span><input id="insert-file" type="text" placeholder="例: 10-new-chapter.md"></label>
       <label class="field" id="insert-existing-field" hidden><span>ファイル</span><select id="insert-existing"></select></label>
       <label class="field"><span>タイトル</span><input id="insert-title" type="text" placeholder="原稿の見出しになります"></label>
@@ -187,6 +201,23 @@
       <div class="dialog-actions">
         <button type="button" id="insert-cancel">キャンセル</button>
         <button type="submit" class="primary">挿入</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="template-dialog">
+    <form method="dialog" class="dialog-form">
+      <h3>定型書式に登録</h3>
+      <p class="hint" id="template-source"></p>
+      <label class="field"><span>分類（フォルダ名にもなります）</span><input id="template-category" type="text" list="template-categories" required></label>
+      <datalist id="template-categories"></datalist>
+      <label class="field"><span>ファイル名</span><input id="template-file" type="text" required></label>
+      <label class="field"><span>説明</span><input id="template-description" type="text" placeholder="どんなときに使う書式か"></label>
+      <label class="field field-inline"><span>書式の版</span><input id="template-version" type="text" size="8" placeholder="1.0"></label>
+      <p class="hint">同じ分類・ファイル名の書式があるときは上書きします（組み込みの書式は変わりません）。</p>
+      <div class="dialog-actions">
+        <button type="button" id="template-cancel">キャンセル</button>
+        <button type="submit" class="primary">登録</button>
       </div>
     </form>
   </dialog>

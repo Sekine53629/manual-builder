@@ -8,32 +8,11 @@ import {
   stepsTemplate,
   stripGroupNumber,
   type Manifest,
-  type ProjectFiles,
 } from "../src/core/project";
 import { buildChapterHtml, buildManualHtml, groupChapters } from "../src/core/export";
 import { renderChapter, renderManual } from "../src/core/manual";
 import { isStepsData, type MarkdownChapter } from "../src/core/types";
-import { SAMPLE_CATALOG, SAMPLE_STEPS } from "./fixtures";
-
-/** メモリ上のファイル群で ProjectFiles を実装する */
-function memoryFiles(entries: Record<string, string | Uint8Array>): ProjectFiles {
-  return {
-    async readText(path) {
-      const v = entries[path];
-      if (v === undefined || typeof v !== "string") {
-        throw new Error(`no file: ${path}`);
-      }
-      return v;
-    },
-    async readDataUri(path) {
-      return `data:image/png;base64,${Buffer.from(path).toString("base64")}`;
-    },
-    async list(dir) {
-      const prefix = `${dir.replace(/\/$/, "")}/`;
-      return Object.keys(entries).filter((k) => k.startsWith(prefix));
-    },
-  };
-}
+import { SAMPLE_CATALOG, SAMPLE_STEPS, memoryFiles } from "./fixtures";
 
 const MANIFEST: Manifest = {
   title: "テスト統合版",

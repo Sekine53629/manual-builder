@@ -29,6 +29,7 @@ manual set in `input/reference/pdf/`. Decision records: `docs/adr/0001-…`, `00
 | `src/project-store.ts` | File System Access API: root handle, project listing/creation, `ProjectDir` (cached `ProjectFiles` + writes) | Browser only |
 | `src/editor-panes.ts` / `src/scroll-sync.ts` | CodeMirror wrapper; line-based scroll sync between panes | `interpolate()` is unit-tested |
 | `src/storage.ts` | Settings (root handle) in IndexedDB | Browser only |
+| `templates/` + `src/builtin-templates.ts` | Built-in form templates (Markdown with `category` / `description` / `templateVersion` front matter), bundled via `import.meta.glob`. User templates live in `<save root>/_templates/<category>/` (`listUserTemplates` / `openTemplateDir` in project-store). Logic in `core/templates.ts` (parse, instantiate → chapter copy with `template:` origin, chapter → template) | Public repo: no real pharmacy / hospital names or numbers in built-in templates — use `{{variables}}` |
 | `scripts/build-cli.ts` | CLI: `manual.json` → HTML, using `src/core/` | Node only; installs jsdom globals before rendering |
 | `scripts/serve-local.ps1` + `start-local.cmd` | Zero-install local static server (PowerShell `TcpListener`) bundled with the deploy zips | Needed because Chrome refuses File System Access **writes** from `file://` pages ("Aborted due to security policy"); reads work. Always open the editor over `http://localhost` or HTTPS |
 | `src/styles/manual.css` | Embedded in the exported manual (screen + print, A4) | Imported via `?raw`; self-contained (no `@import`, no URLs). Based on `input/styles/manual.css` |
@@ -57,6 +58,8 @@ manual set in `input/reference/pdf/`. Decision records: `docs/adr/0001-…`, `00
   line numbers including front matter offset) and `data-step` (steps). Exports never include them.
 - Cover: `cover.json` (`CoverDesign`, elements in **mm** on an A4 page) rendered by `renderCover()`; missing file → `defaultCoverDesign()`.
   Editable preview adds `data-el`; drag/resize handlers live in `main.ts` (`enableCoverEditing`) and write back through `commitCoverDesign()`. Exports never contain `data-el`.
+- Variables: `{{名前}}` / `{{名前:幅}}` in Markdown are replaced by `core/variables.ts` (`applyVariables`) before marked, from
+  `manifest.variables` plus built-ins (`variablesForManual`). Missing values become `<span class="fill-blank">` blanks; code spans are untouched.
 - Heading ids are `c{chapter}-{n}`, chapter anchors `d{n}`.
 - Everything that ends up in the exported HTML goes through DOMPurify first. Never concatenate raw user input.
 - External changes: `ProjectDir` remembers each text file's `lastModified` at read/write. `writeText()` throws

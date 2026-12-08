@@ -8,6 +8,7 @@ import {
   type ProjectFiles,
 } from "./core/project";
 import { stripBom } from "./core/markdown";
+import { USER_TEMPLATE_DIR, parseTemplate, type FormTemplate } from "./core/templates";
 import { loadSetting, saveSetting } from "./storage";
 
 const ROOT_HANDLE_KEY = "rootHandle";
@@ -270,4 +271,28 @@ export class ProjectDir implements ProjectFiles {
     const files = await this.list(PROJECT_LAYOUT.chapters);
     return files.filter((f) => /\.(md|markdown|json)$/i.test(f) && !used.has(f));
   }
+}
+
+/** 保存フォルダの _templates/（利用者の定型書式）。create=false で無ければ undefined */
+export async function openTemplateDir(root: FileSystemDirectoryHandle, create: boolean): Promise<ProjectDir | undefined> {
+  try {
+    return new ProjectDir(await root.getDirectoryHandle(USER_TEMPLATE_DIR, { create }), USER_TEMPLATE_DIR);
+  } catch {
+    return undefined;
+  }
+}
+
+/** 保存フォルダの _templates/ にある定型書式（.md）を読む */
+export async function listUserTemplates(root: FileSystemDirectoryHandle): Promise<FormTemplate[]> {
+  const dir = await openTemplateDir(root, false);
+  if (!dir) {
+    return [];
+  }
+  const templates: FormTemplate[] = [];
+  for (const path of await dir.list("")) {
+    if (/\.(md|markdown)$/i.test(path) && !/(^|\/)README\.md$/i.test(path)) {
+      templates.push(parseTemplate(path, await dir.readText(path), "user"));
+    }
+  }
+  return templates;
 }

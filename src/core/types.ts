@@ -107,6 +107,8 @@ export interface Manual {
   menuTree?: string;
   /** 表紙デザイン（統合版）。無ければ既定デザイン */
   cover?: CoverDesign;
+  /** 差し込み項目 `{{名前}}` の値（manual.json の variables） */
+  variables?: Record<string, string>;
 }
 
 export function createEmptyManual(title: string): Manual {
