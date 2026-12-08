@@ -300,7 +300,7 @@ async function main() {
       Array.from(document.querySelectorAll("#template-list .template-item")).find((b) => b.textContent.includes("処方修正報告書")).click(); return "ok"; })()`);
     await waitFor(cdp, `document.querySelectorAll("#chapter-list li:not(.cover-row)").length === ${chapterCount + 1}`);
     const copied = await readFakeText(cdp, "chapters/03-change-report.md");
-    check("定型書式が chapters/ に複製され、複製元が残る", copied.includes("template: builtin:gigi-protocol/03-change-report.md@1.0") && !copied.includes("category:"));
+    check("定型書式が chapters/ に複製され、複製元が残る", copied.includes("template: builtin:gigi-protocol/03-change-report.md@1.1") && !copied.includes("category:"));
     await waitFor(cdp, `document.querySelector("#preview").contentDocument.querySelector(".fill-blank") !== null`, 5000);
     check("値の無い差し込み項目が記入欄になる", true);
     await cdp.eval(`(() => { const t = document.querySelector("#manual-variables"); t.value = "医療機関名=テスト記念病院"; t.dispatchEvent(new Event("input")); return "ok"; })()`);
@@ -313,6 +313,31 @@ async function main() {
     await cdp.eval(`(() => { document.querySelector("#template-category").value = "テスト分類"; document.querySelector("#template-dialog form").requestSubmit(); return "ok"; })()`);
     await waitFor(cdp, `document.querySelectorAll("#template-list .template-badge.user").length === 1`);
     check("開いている章を定型書式に登録すると一覧に「登録」として出る", await cdp.eval(`Array.from(document.querySelectorAll("#template-list .template-category")).some((e) => e.textContent === "テスト分類")`));
+
+    // 疑義照会プロトコルの自動作成 → 署名の記録 → 改定版
+    const before = await cdp.eval(`document.querySelectorAll("#chapter-list li:not(.cover-row)").length`);
+    await cdp.eval(`document.querySelector("#protocol-create-button").click(); "ok"`);
+    await waitFor(cdp, `document.querySelector("#protocol-dialog").open`);
+    await cdp.eval(`(() => { document.querySelector("#protocol-effective").value = "2027-01-04"; document.querySelector("#protocol-dialog form").requestSubmit(); return "ok"; })()`);
+    await waitFor(cdp, `document.querySelectorAll("#chapter-list li:not(.cover-row)").length === ${before + 5}`);
+    await waitFor(cdp, `document.querySelector("#save-status").textContent === "保存済み"`, 5000);
+    const m4 = JSON.parse(await readFakeText(cdp, "manual.json"));
+    check("プロトコル自動作成で書式の章（既にある報告書を除く 5 つ）と取り決めの初版ができる", m4.protocol?.revisions?.[0]?.pattern === "standard" && m4.protocol.revisions[0].effectiveFrom === "2027-01-04");
+    await cdp.eval(`document.querySelector("#protocol-revise-button").click(); "ok"`);
+    await waitFor(cdp, `document.querySelector("#revise-dialog").open`);
+    await cdp.eval(`(() => { document.querySelector("#revise-mode").value = "sign"; document.querySelector("#revise-mode").dispatchEvent(new Event("change"));
+      document.querySelector("#revise-signed-on").value = "2026-12-20"; document.querySelector("#revise-signer-hospital").value = "院長 テスト";
+      document.querySelector("#revise-dialog form").requestSubmit(); return "ok"; })()`);
+    await waitFor(cdp, `document.querySelector("#protocol-status").textContent.includes("署名済み")`);
+    await cdp.eval(`document.querySelector("#protocol-revise-button").click(); "ok"`);
+    await waitFor(cdp, `document.querySelector("#revise-dialog").open`);
+    await cdp.eval(`(() => { document.querySelector("#revise-mode").value = "new"; document.querySelector("#revise-mode").dispatchEvent(new Event("change"));
+      document.querySelector("#revise-effective").value = "2027-07-01"; document.querySelector("#revise-items input[value='10']").checked = true;
+      document.querySelector("#revise-dialog form").requestSubmit(); return "ok"; })()`);
+    await waitFor(cdp, `document.querySelector("#protocol-status").textContent.includes("署名待ち: 版 1.1")`);
+    await waitFor(cdp, `document.querySelector("#save-status").textContent === "保存済み"`, 5000);
+    const m5 = JSON.parse(await readFakeText(cdp, "manual.json"));
+    check("署名の記録と改定版（適用開始日・追加項目）が manual.json に残る", m5.protocol.revisions[0].signedOn === "2026-12-20" && m5.protocol.revisions[1].addItems?.[0] === 10 && m5.protocol.revisions[1].effectiveFrom === "2027-07-01");
 
     check("コンソールにエラーが無い", consoleErrors.length === 0, consoleErrors.slice(0, 3).join(" | "));
 

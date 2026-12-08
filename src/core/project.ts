@@ -7,6 +7,7 @@ import { isMenuCatalog, type MenuCatalog } from "./catalog";
 import { DEFAULT_CATALOG_TITLE } from "./catalog-page";
 import { isCoverDesign } from "./cover";
 import { substituteText, variablesForManual } from "./variables";
+import { isProtocolSpec, protocolWarnings, type ProtocolSpec } from "./protocol";
 
 /** プロジェクトフォルダの標準構成 */
 export const PROJECT_LAYOUT = {
@@ -55,6 +56,8 @@ export interface Manifest {
   figures?: string[];
   /** 差し込み項目 `{{名前}}` の値（薬局名・医療機関名など）。無い項目は記入欄になる */
   variables?: Record<string, string>;
+  /** 疑義照会簡素化プロトコルの取り決め（パターン・版ごとの適用開始日・署名） */
+  protocol?: ProtocolSpec;
   chapters: ManifestChapter[];
 }
 
@@ -183,6 +186,14 @@ export async function assembleManual(manifest: Manifest, files: ProjectFiles): P
     manual.autoNumberGroups = manifest.autoNumberGroups ?? false;
     if (manifest.variables && Object.keys(manifest.variables).length > 0) {
       manual.variables = { ...manifest.variables };
+    }
+    if (manifest.protocol !== undefined) {
+      if (isProtocolSpec(manifest.protocol)) {
+        manual.protocol = manifest.protocol;
+        warnings.push(...protocolWarnings(manifest.protocol, new Date().toISOString().slice(0, 10)));
+      } else {
+        warnings.push("protocol: revisions（版の一覧）がありません");
+      }
     }
 
     if (manifest.catalog) {

@@ -1,3 +1,4 @@
+import type { ProtocolSpec } from "./protocol";
 // マニュアルのデータモデル
 import type { MenuCatalog } from "./catalog";
 import type { CoverDesign } from "./cover";
@@ -109,6 +110,8 @@ export interface Manual {
   cover?: CoverDesign;
   /** 差し込み項目 `{{名前}}` の値（manual.json の variables） */
   variables?: Record<string, string>;
+  /** 疑義照会簡素化プロトコルの取り決め（manual.json の protocol）。`[[protocol:…]]` の表を作る */
+  protocol?: ProtocolSpec;
 }
 
 export function createEmptyManual(title: string): Manual {

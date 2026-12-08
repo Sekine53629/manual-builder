@@ -47,7 +47,7 @@ describe("定型書式", () => {
     expect(safeFileName('合意書: "案"/v1 .md')).toBe("合意書-案v1-.md");
   });
 
-  it("組み込みの疑義照会プロトコル書式が 5 つある", () => {
+  it("組み込みの疑義照会プロトコル書式が 6 つある", () => {
     const list = builtinTemplates().filter((t) => t.category === "疑義照会プロトコル");
     expect(list.map((t) => t.path)).toEqual([
       "gigi-protocol/01-agreement.md",
@@ -55,7 +55,8 @@ describe("定型書式", () => {
       "gigi-protocol/03-change-report.md",
       "gigi-protocol/04-tracing-report.md",
       "gigi-protocol/05-pharmacy-procedure.md",
+      "gigi-protocol/06-amendment.md",
     ]);
-    expect(list.every((t) => t.version === "1.0" && t.variables.includes("医療機関名"))).toBe(true);
+    expect(list.every((t) => t.version !== "" && t.variables.includes("医療機関名"))).toBe(true);
   });
 });

@@ -31,6 +31,9 @@ Markdown（原稿）・手順 JSON・メニュー定義 JSON・SVG/PNG（図・�
 - **定型書式**: 合意書・報告書のように繰り返し使う原稿を「定型書式」として一覧し、クリックで章に複製する。
   組み込み書式（[templates/](templates/README.md)。疑義照会簡素化プロトコルの合意書・対象項目一覧・処方修正報告書・服薬情報提供書・運用手順を同梱）と、
   保存フォルダの `_templates/` に登録した書式（「開いている章を定型書式に登録」）の両方を使える
+- **疑義照会プロトコルの自動作成**: 要件パターン（A 基本型 / B 標準型 / C 拡張型）と報告方式を選ぶと、書式一式と取り決めの初版ができる。
+  取り決めは版ごとに**適用開始日と署名（署名日・署名者）**を記録し、別紙には項目ごとの適用開始日、改定履歴、署名待ちが自動で出る。
+  パターンの内容は [docs/protocol-patterns.md](docs/protocol-patterns.md)
 - **差し込み項目**: 原稿の `{{薬局名}}` のような項目を、マニュアル情報の「差し込み項目」（`manual.json` の `variables`）の値に置き換える。
   値が無い項目は印刷用の記入欄（下線の空欄）になり、`{{名前:12}}` で幅を指定できる
 - **単体出力**（章内目次付き）と **統合版出力**（表紙・全体目次・章バッジ・章ごとの改ページ）
@@ -95,6 +98,7 @@ node .cli/build-cli.js projects/sample/manual.json out.html
 | `menus.<id>` | メニューごとの `heading` / `intro` の上書き |
 | `images[]` | 画像（PNG・SVG）を再帰的に読むフォルダ（既定 `images`） |
 | `variables` | 差し込み項目 `{{名前}}` の値（例: `{"薬局名": "〇〇薬局"}`）。`title` / `version` / `revisedOn` などは組み込みで使える |
+| `protocol` | 疑義照会プロトコルの取り決め（`revisions[]`: 版・適用開始日・パターン・項目の増減・署名日・署名者）。[docs/protocol-patterns.md](docs/protocol-patterns.md) |
 | `chapters[]` | 章の並び。`file` は `chapters/xxx.md` / `chapters/xxx.json` / `"catalog"`。`group`、`title`（表示タイトル）、手順の `source` / `sub` を補える |
 
 PDF にするには、生成した HTML を Chrome で開いて印刷（A4）するか、次のコマンドを使います。
@@ -170,4 +174,6 @@ manual-builder/
 - [ADR 0003: 素材はプロジェクトフォルダに保存し、ブラウザから直接読み書きする](docs/adr/0003-project-folder-and-three-pane-editor.md)
 - [ADR 0004: 表紙は mm 座標の要素リストで持ち、プレビュー上で直接動かす](docs/adr/0004-cover-design-elements.md)
 - [ADR 0005: 定型書式は Markdown のまま持ち、差し込み項目で薬局・医療機関ごとの値を入れる](docs/adr/0005-form-templates-and-variables.md)
+- [ADR 0006: 疑義照会プロトコルの取り決めは版の履歴として持ち、書式の表はそこから生成する](docs/adr/0006-protocol-revisions.md)
+- [疑義照会プロトコルの要件パターンと取り決めの管理](docs/protocol-patterns.md)
 - [調査: 疑義照会簡素化プロトコル 公開書式の共通項目](docs/research/gigi-protocol-survey.md)

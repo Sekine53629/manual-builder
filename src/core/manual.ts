@@ -1,5 +1,6 @@
 // 章 HTML の組み立て：種類ごとの変換・図と画像の差し込み・チップの差し替え・見出し ID 付与
 import { chapterTitle, type Chapter, type Figure, type ImageAsset, type Manual, type MarkdownChapter } from "./types";
+import { applyProtocolBlocks } from "./protocol";
 import { applyVariables, substituteText, variablesForManual } from "./variables";
 import { CHIPS_PLACEHOLDER_ATTR, LINE_ATTR, LINE_MARKER_ATTR, parseFrontMatter, renderMarkdown } from "./markdown";
 import { figureKey } from "./svg";
@@ -68,7 +69,7 @@ export function renderManual(manual: Manual, options: RenderChapterOptions = {})
 function renderBody(chapter: Chapter, manual: Manual, context: ChipContext, warnings: string[], sourceMap: boolean): string {
   switch (chapter.kind) {
     case "markdown":
-      return renderMarkdownBody(chapter, variablesForManual(manual), sourceMap);
+      return renderMarkdownBody(chapter, manual, sourceMap);
     case "steps": {
       const data = chapter.displayTitle ? { ...chapter.data, title: chapterTitle(chapter) } : chapter.data;
       const result = renderStepsHtml(data, context, { sourceMap });
@@ -83,10 +84,11 @@ function renderBody(chapter: Chapter, manual: Manual, context: ChipContext, warn
   }
 }
 
-function renderMarkdownBody(chapter: MarkdownChapter, variables: Record<string, string>, sourceMap: boolean): string {
+function renderMarkdownBody(chapter: MarkdownChapter, manual: Manual, sourceMap: boolean): string {
+  const variables = variablesForManual(manual);
   const parsed = parseFrontMatter(chapter.markdown);
   const { bodyLineOffset } = parsed;
-  const body = applyVariables(parsed.body, variables);
+  const body = applyVariables(applyProtocolBlocks(parsed.body, manual.protocol), variables);
   const frontMatter = {
     title: parsed.frontMatter.title && substituteText(parsed.frontMatter.title, variables),
     subtitle: parsed.frontMatter.subtitle && substituteText(parsed.frontMatter.subtitle, variables),

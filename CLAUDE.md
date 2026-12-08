@@ -60,6 +60,9 @@ manual set in `input/reference/pdf/`. Decision records: `docs/adr/0001-…`, `00
   Editable preview adds `data-el`; drag/resize handlers live in `main.ts` (`enableCoverEditing`) and write back through `commitCoverDesign()`. Exports never contain `data-el`.
 - Variables: `{{名前}}` / `{{名前:幅}}` in Markdown are replaced by `core/variables.ts` (`applyVariables`) before marked, from
   `manifest.variables` plus built-ins (`variablesForManual`). Missing values become `<span class="fill-blank">` blanks; code spans are untouched.
+- Protocol: `manifest.protocol.revisions[]` (version, effectiveFrom, pattern / add·remove items & exclusions, signedOn, signers) is folded by
+  `resolveProtocol()` in `core/protocol.ts`; `[[protocol:…]]` lines in Markdown become **single-line** HTML (`applyProtocolBlocks`, before
+  variables) so source line numbers stay aligned. Item / exclusion / pattern definitions live only in `PROTOCOL_ITEMS` / `PROTOCOL_EXCLUSIONS` / `PROTOCOL_PATTERNS`.
 - Heading ids are `c{chapter}-{n}`, chapter anchors `d{n}`.
 - Everything that ends up in the exported HTML goes through DOMPurify first. Never concatenate raw user input.
 - External changes: `ProjectDir` remembers each text file's `lastModified` at read/write. `writeText()` throws

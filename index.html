@@ -61,6 +61,11 @@
         <div class="insert-row">
           <button id="save-template-button" type="button" class="small" disabled title="開いている Markdown の章を、保存フォルダの _templates/ に定型書式として登録します">開いている章を定型書式に登録</button>
         </div>
+        <div class="insert-row">
+          <button id="protocol-create-button" type="button" class="small" disabled title="パターンを選んで、疑義照会プロトコルの書式一式と取り決めの初版を作ります">プロトコル自動作成</button>
+          <button id="protocol-revise-button" type="button" class="small" disabled title="取り決めの版ごとの適用開始日・署名を記録し、改定版を作ります">取り決めの改定・署名</button>
+        </div>
+        <p id="protocol-status" class="hint"></p>
         <p class="hint">書式をクリックすると、選んでいる章の直後に章として複製します。組み込みの書式はアプリに同梱、登録した書式は保存フォルダの <code>_templates/</code> に .md で保存され、どのプロジェクトからも使えます。</p>
       </details>
 
@@ -218,6 +223,55 @@
       <div class="dialog-actions">
         <button type="button" id="template-cancel">キャンセル</button>
         <button type="submit" class="primary">登録</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="protocol-dialog">
+    <form method="dialog" class="dialog-form">
+      <h3>疑義照会プロトコルを自動作成</h3>
+      <label class="field"><span>パターン</span><select id="protocol-pattern"></select></label>
+      <p class="hint" id="protocol-pattern-note"></p>
+      <label class="field"><span>報告方式</span><select id="protocol-report"></select></label>
+      <label class="field field-inline"><span>適用開始日</span><input id="protocol-effective" type="date" required></label>
+      <label class="check"><input id="protocol-add-chapters" type="checkbox" checked> 書式（合意書・別紙・報告書・服薬情報提供書・運用手順・改定確認書）を章として追加する（既にある書式は追加しない）</label>
+      <p class="hint">医療機関名・FAX などはマニュアル情報の「差し込み項目」に入れます。署名がそろったら「取り決めの改定・署名」で署名日を記録してください。</p>
+      <div class="dialog-actions">
+        <button type="button" id="protocol-cancel">キャンセル</button>
+        <button type="submit" class="primary">作成</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="revise-dialog">
+    <form method="dialog" class="dialog-form wide">
+      <h3>取り決めの改定・署名</h3>
+      <div id="revise-history" class="revise-history"></div>
+      <label class="field"><span>操作</span>
+        <select id="revise-mode">
+          <option value="sign">署名を記録する（署名待ちの版）</option>
+          <option value="new">新しい版（改定）を作る</option>
+        </select>
+      </label>
+      <fieldset id="revise-sign" class="revise-fields">
+        <label class="field"><span>版</span><select id="revise-sign-version"></select></label>
+        <label class="field field-inline"><span>署名日（両者がそろった日）</span><input id="revise-signed-on" type="date"></label>
+        <label class="field"><span>甲（医療機関）の署名者</span><input id="revise-signer-hospital" type="text" placeholder="職名・氏名"></label>
+        <label class="field"><span>乙（薬局）の署名者</span><input id="revise-signer-pharmacy" type="text" placeholder="職名・氏名"></label>
+      </fieldset>
+      <fieldset id="revise-new" class="revise-fields" hidden>
+        <label class="field field-inline"><span>版</span><input id="revise-version" type="text" size="6"></label>
+        <label class="field field-inline"><span>適用開始日</span><input id="revise-effective" type="date"></label>
+        <label class="field"><span>報告方式</span><select id="revise-report"></select></label>
+        <div class="field"><span>対象項目（チェックが改定後の範囲）</span><div id="revise-items" class="check-grid"></div></div>
+        <div class="field"><span>対象外の医薬品</span><div id="revise-exclusions" class="check-grid"></div></div>
+        <label class="field"><span>個別合意項目（項目 13。空で無し）</span><input id="revise-other" type="text"></label>
+        <label class="field"><span>改定の理由・補足</span><input id="revise-note" type="text"></label>
+        <p class="hint">新しい版は「署名待ち」で作られます。改定確認書の章を印刷して署名をもらい、署名を記録してください。</p>
+      </fieldset>
+      <div class="dialog-actions">
+        <button type="button" id="revise-cancel">閉じる</button>
+        <button type="submit" class="primary">記録する</button>
       </div>
     </form>
   </dialog>

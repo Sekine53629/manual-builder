@@ -33,6 +33,18 @@ import manualCss from "./styles/manual.css?raw";
 import { builtinTemplates } from "./builtin-templates";
 import { USER_TEMPLATE_DIR, groupTemplates, instantiateTemplate, safeFileName, toTemplateText, type FormTemplate } from "./core/templates";
 import { formatVariableLines, parseVariableLines } from "./core/variables";
+import {
+  PROTOCOL_EXCLUSIONS,
+  PROTOCOL_ITEMS,
+  PROTOCOL_PATTERNS,
+  REPORT_POLICIES,
+  formatJpDate,
+  newProtocolSpec,
+  resolveProtocol,
+  type ProtocolPatternId,
+  type ProtocolRevision,
+  type ReportPolicy,
+} from "./core/protocol";
 
 const MAX_MESSAGES = 40;
 const SAVE_DELAY_MS = 600;
@@ -108,6 +120,33 @@ const ui = {
   templateDescription: byId<HTMLInputElement>("template-description"),
   templateVersion: byId<HTMLInputElement>("template-version"),
   templateCancel: byId<HTMLButtonElement>("template-cancel"),
+  protocolCreate: byId<HTMLButtonElement>("protocol-create-button"),
+  protocolRevise: byId<HTMLButtonElement>("protocol-revise-button"),
+  protocolStatus: byId<HTMLElement>("protocol-status"),
+  protocolDialog: byId<HTMLDialogElement>("protocol-dialog"),
+  protocolPattern: byId<HTMLSelectElement>("protocol-pattern"),
+  protocolPatternNote: byId<HTMLElement>("protocol-pattern-note"),
+  protocolReport: byId<HTMLSelectElement>("protocol-report"),
+  protocolEffective: byId<HTMLInputElement>("protocol-effective"),
+  protocolAddChapters: byId<HTMLInputElement>("protocol-add-chapters"),
+  protocolCancel: byId<HTMLButtonElement>("protocol-cancel"),
+  reviseDialog: byId<HTMLDialogElement>("revise-dialog"),
+  reviseHistory: byId<HTMLElement>("revise-history"),
+  reviseMode: byId<HTMLSelectElement>("revise-mode"),
+  reviseSign: byId<HTMLElement>("revise-sign"),
+  reviseSignVersion: byId<HTMLSelectElement>("revise-sign-version"),
+  reviseSignedOn: byId<HTMLInputElement>("revise-signed-on"),
+  reviseSignerHospital: byId<HTMLInputElement>("revise-signer-hospital"),
+  reviseSignerPharmacy: byId<HTMLInputElement>("revise-signer-pharmacy"),
+  reviseNew: byId<HTMLElement>("revise-new"),
+  reviseVersion: byId<HTMLInputElement>("revise-version"),
+  reviseEffective: byId<HTMLInputElement>("revise-effective"),
+  reviseReport: byId<HTMLSelectElement>("revise-report"),
+  reviseItems: byId<HTMLElement>("revise-items"),
+  reviseExclusions: byId<HTMLElement>("revise-exclusions"),
+  reviseOther: byId<HTMLInputElement>("revise-other"),
+  reviseNote: byId<HTMLInputElement>("revise-note"),
+  reviseCancel: byId<HTMLButtonElement>("revise-cancel"),
   chapterList: byId<HTMLOListElement>("chapter-list"),
   chapterCount: byId<HTMLElement>("chapter-count"),
   groupOptions: byId<HTMLDataListElement>("group-options"),
@@ -1296,12 +1335,259 @@ async function submitTemplate(): Promise<void> {
   }
 }
 
+// ---- 疑義照会プロトコル（パターンから自動作成・改定・署名） --------------------------------
+
+/** 自動作成で入れる組み込み書式（この順で章になる） */
+const PROTOCOL_TEMPLATE_PATHS = [
+  "gigi-protocol/01-agreement.md",
+  "gigi-protocol/02-protocol-items.md",
+  "gigi-protocol/03-change-report.md",
+  "gigi-protocol/04-tracing-report.md",
+  "gigi-protocol/05-pharmacy-procedure.md",
+  "gigi-protocol/06-amendment.md",
+];
+
+function today(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function option(value: string, label: string): HTMLOptionElement {
+  const el = document.createElement("option");
+  el.value = value;
+  el.textContent = label;
+  return el;
+}
+
+function updateProtocolStatus(): void {
+  const spec = manifest?.protocol;
+  ui.protocolRevise.disabled = !project || !spec;
+  ui.protocolCreate.disabled = !project;
+  if (!spec || spec.revisions.length === 0) {
+    ui.protocolStatus.textContent = project ? "このプロジェクトには取り決め（protocol）がありません。" : "";
+    return;
+  }
+  const resolved = resolveProtocol(spec);
+  const pending = resolved.history.filter((h) => h.pending).map((h) => h.revision.version);
+  ui.protocolStatus.textContent = `取り決め: ${resolved.pattern.label}・版 ${resolved.latest?.revision.version}（${formatJpDate(resolved.latest?.revision.effectiveFrom)}適用）・項目 ${resolved.items.length}${pending.length ? `／署名待ち: 版 ${pending.join("、")}` : "／署名済み"}`;
+}
+
+function updateProtocolPatternNote(): void {
+  const pattern = PROTOCOL_PATTERNS.find((p) => p.id === ui.protocolPattern.value);
+  ui.protocolPatternNote.textContent = pattern ? `${pattern.summary}。向いている場合: ${pattern.suitedFor}（項目 ${pattern.items.join("・")}）` : "";
+}
+
+function openProtocolDialog(): void {
+  if (!project || !manifest) {
+    return;
+  }
+  ui.protocolPattern.replaceChildren(...PROTOCOL_PATTERNS.map((p) => option(p.id, p.label)));
+  ui.protocolPattern.value = "standard";
+  ui.protocolReport.replaceChildren(...REPORT_POLICIES.map((p) => option(p.id, `${p.label}（${p.summary}）`)));
+  ui.protocolEffective.value = today();
+  updateProtocolPatternNote();
+  ui.protocolDialog.showModal();
+}
+
+async function submitProtocol(): Promise<void> {
+  if (!project || !manifest) {
+    return;
+  }
+  try {
+    const pattern = ui.protocolPattern.value as ProtocolPatternId;
+    const report = ui.protocolReport.value as ReportPolicy;
+    const effectiveFrom = ui.protocolEffective.value || today();
+    if (manifest.protocol && manifest.protocol.revisions.length > 0) {
+      // 既に取り決めがあるときは消さずに、パターンを変える改定版（署名待ち）として足す
+      const version = nextVersion(manifest.protocol.revisions);
+      manifest.protocol.revisions.push({ version, effectiveFrom, pattern, report, note: "パターンの見直し" });
+      logMessage(`取り決めに改定版 ${version}（${effectiveFrom} 適用・署名待ち）を追加しました`);
+    } else {
+      manifest.protocol = newProtocolSpec(pattern, report, effectiveFrom);
+      logMessage(`取り決めの初版を作りました（${PROTOCOL_PATTERNS.find((p) => p.id === pattern)?.label}・${effectiveFrom} 適用・署名待ち）`);
+    }
+    if (ui.protocolAddChapters.checked) {
+      const existing = new Set<string>();
+      for (const c of assembled?.chapters ?? []) {
+        const origin = /^template:\s*builtin:([^@\s]+)/m.exec(c.sourceText ?? "")?.[1];
+        if (origin) {
+          existing.add(origin);
+        }
+      }
+      for (const path of PROTOCOL_TEMPLATE_PATHS) {
+        const template = templates.find((t) => t.origin === "builtin" && t.path === path);
+        if (!template || existing.has(path)) {
+          continue;
+        }
+        const file = await writeTemplateChapter(template, "", "");
+        manifest.chapters.push({ file, group: path.includes("05-") ? "運用" : "書式" });
+      }
+      currentIndex = Math.max(currentIndex, 0);
+    }
+    markManifestDirty();
+    await rebuild();
+    await showChapterInEditor();
+    renderOutput();
+    updateProtocolStatus();
+  } catch (error) {
+    logMessage(`プロトコルを作成できませんでした: ${(error as Error).message}`, "error");
+  }
+}
+
+function nextVersion(revisions: ProtocolRevision[]): string {
+  const last = [...revisions].map((r) => r.version).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).pop() ?? "1.0";
+  const m = /^(\d+)\.(\d+)$/.exec(last);
+  return m ? `${m[1]}.${Number(m[2]) + 1}` : `${last}-2`;
+}
+
+function checkbox(value: string, label: string, checked: boolean): HTMLLabelElement {
+  const wrap = document.createElement("label");
+  wrap.className = "check";
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.value = value;
+  input.checked = checked;
+  wrap.append(input, ` ${label}`);
+  return wrap;
+}
+
+function openReviseDialog(): void {
+  const spec = manifest?.protocol;
+  if (!spec) {
+    return;
+  }
+  const resolved = resolveProtocol(spec);
+  const table = document.createElement("table");
+  table.innerHTML = "<thead><tr><th>版</th><th>適用開始日</th><th>内容</th><th>署名日</th><th>署名者（甲／乙）</th></tr></thead>";
+  const body = document.createElement("tbody");
+  for (const h of resolved.history) {
+    const tr = document.createElement("tr");
+    const cells = [
+      h.revision.version,
+      h.revision.effectiveFrom,
+      h.changes.join(" ／ "),
+      h.revision.signedOn ?? "署名待ち",
+      [h.revision.signers?.hospital, h.revision.signers?.pharmacy].map((x) => x || "－").join(" ／ "),
+    ];
+    for (const [i, text] of cells.entries()) {
+      const td = document.createElement("td");
+      td.textContent = text;
+      if (i === 3 && h.pending) {
+        td.className = "pending";
+      }
+      tr.append(td);
+    }
+    body.append(tr);
+  }
+  table.append(body);
+  ui.reviseHistory.replaceChildren(table);
+
+  const pending = resolved.history.filter((h) => h.pending);
+  ui.reviseSignVersion.replaceChildren(...resolved.history.map((h) => option(h.revision.version, `${h.revision.version}（${h.revision.effectiveFrom} 適用${h.pending ? "・署名待ち" : "・署名済み"}）`)));
+  const target = pending[0] ?? resolved.latest;
+  ui.reviseSignVersion.value = target?.revision.version ?? "";
+  fillSignFields();
+  ui.reviseMode.value = pending.length > 0 ? "sign" : "new";
+
+  ui.reviseVersion.value = nextVersion(spec.revisions);
+  ui.reviseEffective.value = "";
+  ui.reviseReport.replaceChildren(...REPORT_POLICIES.map((p) => option(p.id, p.label)));
+  ui.reviseReport.value = resolved.report;
+  const itemNos = new Set(resolved.items.map((i) => i.no));
+  ui.reviseItems.replaceChildren(...PROTOCOL_ITEMS.map((item) => checkbox(String(item.no), `${item.no} ${item.name}`, itemNos.has(item.no))));
+  const exIds = new Set(resolved.exclusions.map((e) => e.id));
+  ui.reviseExclusions.replaceChildren(...PROTOCOL_EXCLUSIONS.map((e) => checkbox(e.id, e.label, exIds.has(e.id))));
+  ui.reviseOther.value = resolved.items.find((i) => i.no === 13)?.condition ?? "";
+  ui.reviseNote.value = "";
+  updateReviseMode();
+  ui.reviseDialog.showModal();
+}
+
+function fillSignFields(): void {
+  const rev = manifest?.protocol?.revisions.find((r) => r.version === ui.reviseSignVersion.value);
+  ui.reviseSignedOn.value = rev?.signedOn ?? "";
+  ui.reviseSignerHospital.value = rev?.signers?.hospital ?? "";
+  ui.reviseSignerPharmacy.value = rev?.signers?.pharmacy ?? "";
+}
+
+function updateReviseMode(): void {
+  const sign = ui.reviseMode.value === "sign";
+  ui.reviseSign.hidden = !sign;
+  ui.reviseNew.hidden = sign;
+}
+
+function checkedValues(container: HTMLElement): string[] {
+  return Array.from(container.querySelectorAll<HTMLInputElement>("input[type=checkbox]"))
+    .filter((input) => input.checked)
+    .map((input) => input.value);
+}
+
+async function submitRevise(): Promise<void> {
+  const spec = manifest?.protocol;
+  if (!spec) {
+    return;
+  }
+  try {
+    if (ui.reviseMode.value === "sign") {
+      const rev = spec.revisions.find((r) => r.version === ui.reviseSignVersion.value);
+      if (!rev) {
+        throw new Error("版を選んでください");
+      }
+      if (!ui.reviseSignedOn.value) {
+        throw new Error("署名日を入れてください");
+      }
+      rev.signedOn = ui.reviseSignedOn.value;
+      rev.signers = { hospital: ui.reviseSignerHospital.value.trim(), pharmacy: ui.reviseSignerPharmacy.value.trim() };
+      logMessage(`版 ${rev.version} の署名を記録しました（${rev.signedOn}）`);
+    } else {
+      const version = ui.reviseVersion.value.trim();
+      const effectiveFrom = ui.reviseEffective.value;
+      if (!version || !effectiveFrom) {
+        throw new Error("版と適用開始日を入れてください");
+      }
+      if (spec.revisions.some((r) => r.version === version)) {
+        throw new Error(`版 ${version} は既にあります`);
+      }
+      const current = resolveProtocol(spec);
+      const nowItems = new Set(current.items.filter((i) => i.no <= 12).map((i) => i.no));
+      const nextItems = new Set(checkedValues(ui.reviseItems).map(Number));
+      const nowEx = new Set(current.exclusions.map((e) => e.id));
+      const nextEx = new Set(checkedValues(ui.reviseExclusions));
+      const currentOther = current.items.find((i) => i.no === 13)?.condition ?? "";
+      const rev: ProtocolRevision = { version, effectiveFrom };
+      const addItems = [...nextItems].filter((n) => !nowItems.has(n));
+      const removeItems = [...nowItems].filter((n) => !nextItems.has(n));
+      const addExclusions = [...nextEx].filter((id) => !nowEx.has(id));
+      const removeExclusions = [...nowEx].filter((id) => !nextEx.has(id));
+      if (addItems.length) rev.addItems = addItems;
+      if (removeItems.length) rev.removeItems = removeItems;
+      if (addExclusions.length) rev.addExclusions = addExclusions;
+      if (removeExclusions.length) rev.removeExclusions = removeExclusions;
+      if (ui.reviseReport.value !== current.report) rev.report = ui.reviseReport.value as ReportPolicy;
+      if (ui.reviseOther.value.trim() !== currentOther) rev.otherItem = ui.reviseOther.value.trim();
+      if (ui.reviseNote.value.trim()) rev.note = ui.reviseNote.value.trim();
+      if (Object.keys(rev).length <= 2) {
+        throw new Error("変更がありません");
+      }
+      spec.revisions.push(rev);
+      logMessage(`改定版 ${version}（${effectiveFrom} 適用・署名待ち）を作りました。改定確認書を印刷して署名をもらってください`);
+    }
+    markManifestDirty();
+    await rebuild();
+    renderOutput();
+    updateProtocolStatus();
+  } catch (error) {
+    logMessage(`取り決めを記録できませんでした: ${(error as Error).message}`, "error");
+  }
+}
+
 // ---- マニュアル情報 ------------------------------------------------------------
 
 function syncUiFromManifest(): void {
   if (!manifest) {
     return;
   }
+  updateProtocolStatus();
   ui.title.value = manifest.title;
   ui.subtitle.value = manifest.subtitle ?? "";
   ui.author.value = manifest.author ?? "";
@@ -2211,6 +2497,15 @@ function setupEvents(): void {
   ui.saveTemplate.addEventListener("click", openTemplateDialog);
   ui.templateCancel.addEventListener("click", () => ui.templateDialog.close());
   ui.templateDialog.querySelector("form")?.addEventListener("submit", () => void submitTemplate());
+  ui.protocolCreate.addEventListener("click", openProtocolDialog);
+  ui.protocolPattern.addEventListener("change", updateProtocolPatternNote);
+  ui.protocolCancel.addEventListener("click", () => ui.protocolDialog.close());
+  ui.protocolDialog.querySelector("form")?.addEventListener("submit", () => void submitProtocol());
+  ui.protocolRevise.addEventListener("click", openReviseDialog);
+  ui.reviseMode.addEventListener("change", updateReviseMode);
+  ui.reviseSignVersion.addEventListener("change", fillSignFields);
+  ui.reviseCancel.addEventListener("click", () => ui.reviseDialog.close());
+  ui.reviseDialog.querySelector("form")?.addEventListener("submit", () => void submitRevise());
   ui.insertCancel.addEventListener("click", () => ui.insertDialog.close());
   ui.insertDialog.querySelector("form")?.addEventListener("submit", () => void submitInsert());
   ui.coverElType.addEventListener("change", updateCoverDialogFields);
