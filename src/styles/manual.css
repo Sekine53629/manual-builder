@@ -774,3 +774,70 @@ nav.toc a:hover {
     color: inherit;
   }
 }
+
+/* ==== 書式デザイン（manual.json の theme: "document"）==========================
+   合意書・報告書・届出書のような公文書の体裁。明朝・黒一色・タイトル中央、色帯や章バッジを使わない */
+body.theme-document {
+  --accent: #000;
+  --accent-bg: transparent;
+  --border: #333;
+  --th-bg: #f2f2f2;
+  --note-bg: transparent;
+  --note-border: #333;
+  --strong: #000;
+  font-family: "Noto Serif CJK JP", "Noto Serif JP", "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "MS Mincho", serif;
+  color: #000;
+  line-height: 1.8;
+}
+
+.theme-document h1 {
+  text-align: center;
+  font-size: 16pt;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  border-bottom: none;
+  margin: 4mm 0 2mm;
+}
+
+.theme-document .sub {
+  text-align: center;
+  color: #000;
+  font-size: 10pt;
+  margin-bottom: 8mm;
+}
+
+.theme-document h2 {
+  background: none;
+  border-left: none;
+  padding: 0;
+  font-size: 12pt;
+  margin: 6mm 0 2mm;
+}
+
+.theme-document h3 {
+  color: #000;
+  font-size: 11pt;
+  margin: 4mm 0 1mm;
+}
+
+.theme-document blockquote {
+  background: none;
+  border: 1px solid #333;
+  border-left-width: 1px;
+}
+
+.theme-document th {
+  font-weight: 700;
+}
+
+/* 書式は 1 枚ずつ。目次・章バッジ・マニュアル名の見出しは出さず、書式ごとに改ページする */
+.theme-document .badge,
+.theme-document .toc,
+.theme-document .toc-inline,
+.theme-document .manual-header {
+  display: none;
+}
+
+.theme-document .doc + .doc {
+  break-before: page;
+}

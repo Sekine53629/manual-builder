@@ -58,6 +58,8 @@ export interface Manifest {
   variables?: Record<string, string>;
   /** 疑義照会簡素化プロトコルの取り決め（パターン・版ごとの適用開始日・署名） */
   protocol?: ProtocolSpec;
+  /** デザイン。"document"（書式）/ "manual"（既定） */
+  theme?: "manual" | "document";
   chapters: ManifestChapter[];
 }
 
@@ -186,6 +188,9 @@ export async function assembleManual(manifest: Manifest, files: ProjectFiles): P
     manual.autoNumberGroups = manifest.autoNumberGroups ?? false;
     if (manifest.variables && Object.keys(manifest.variables).length > 0) {
       manual.variables = { ...manifest.variables };
+    }
+    if (manifest.theme === "document") {
+      manual.theme = "document";
     }
     if (manifest.protocol !== undefined) {
       if (isProtocolSpec(manifest.protocol)) {

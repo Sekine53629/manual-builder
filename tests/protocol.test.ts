@@ -84,3 +84,14 @@ describe("プロトコルの取り決め", () => {
     expect(warnings.filter((w) => w.startsWith("protocol"))).toHaveLength(SPEC.revisions[1].effectiveFrom <= new Date().toISOString().slice(0, 10) ? 1 : 0);
   });
 });
+
+describe("書式デザイン", () => {
+  it("theme: document で body に theme-document が付く", async () => {
+    const { buildManualHtml } = await import("../src/core/export");
+    const manifest: Manifest = { title: "t", theme: "document", chapters: [{ file: "chapters/a.md" }] };
+    const { manual } = await assembleManual(manifest, memoryFiles({ "chapters/a.md": "# 合意書\n\n本文\n" }));
+    expect(buildManualHtml(manual, { css: "" }).html).toContain('<body class="plain theme-document">');
+    manual.theme = undefined;
+    expect(buildManualHtml(manual, { css: "" }).html).toContain('<body class="plain">');
+  });
+});

@@ -37,6 +37,12 @@
           <label class="field field-inline"><span>版</span><input id="manual-version" type="text" size="6"></label>
           <label class="field field-inline"><span>改定日</span><input id="manual-date" type="date"></label>
           <label class="field"><span>表紙の補足（1 行 1 項目）</span><textarea id="manual-notes" rows="2"></textarea></label>
+          <label class="field"><span>デザイン</span>
+            <select id="manual-theme">
+              <option value="manual">マニュアル（色付きの見出し・章バッジ）</option>
+              <option value="document">書式（合意書・報告書の体裁：明朝・黒一色・タイトル中央）</option>
+            </select>
+          </label>
           <label class="check"><input id="manual-book" type="checkbox"> 統合版として出力（表紙・全体目次・章バッジ）</label>
           <label class="check"><input id="manual-autonumber" type="checkbox"> グループに「第N章」を並び順で自動採番</label>
           <label class="field"><span>差し込み項目（1 行に「名前=値」）</span><textarea id="manual-variables" rows="4" placeholder="薬局名=〇〇薬局&#10;医療機関名=〇〇病院"></textarea></label>

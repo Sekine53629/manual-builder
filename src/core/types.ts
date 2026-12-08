@@ -112,7 +112,11 @@ export interface Manual {
   variables?: Record<string, string>;
   /** 疑義照会簡素化プロトコルの取り決め（manual.json の protocol）。`[[protocol:…]]` の表を作る */
   protocol?: ProtocolSpec;
+  /** デザイン。"document" は合意書・報告書のような書式の体裁（明朝・黒一色・色帯なし） */
+  theme?: ManualTheme;
 }
+
+export type ManualTheme = "manual" | "document";
 
 export function createEmptyManual(title: string): Manual {
   return {

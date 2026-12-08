@@ -34,6 +34,8 @@ Markdown（原稿）・手順 JSON・メニュー定義 JSON・SVG/PNG（図・�
 - **疑義照会プロトコルの自動作成**: 要件パターン（A 基本型 / B 標準型 / C 拡張型）と報告方式を選ぶと、書式一式と取り決めの初版ができる。
   取り決めは版ごとに**適用開始日と署名（署名日・署名者）**を記録し、別紙には項目ごとの適用開始日、改定履歴、署名待ちが自動で出る。
   パターンの内容は [docs/protocol-patterns.md](docs/protocol-patterns.md)
+- **書式デザイン**: マニュアル情報の「デザイン」を「書式」にすると、合意書・報告書のような公文書の体裁（明朝・黒一色・タイトル中央、色帯や目次なし）で
+  プレビュー・印刷・PDF になる。Markdown を書くだけで Word を使わずに書式を作れる
 - **差し込み項目**: 原稿の `{{薬局名}}` のような項目を、マニュアル情報の「差し込み項目」（`manual.json` の `variables`）の値に置き換える。
   値が無い項目は印刷用の記入欄（下線の空欄）になり、`{{名前:12}}` で幅を指定できる
 - **単体出力**（章内目次付き）と **統合版出力**（表紙・全体目次・章バッジ・章ごとの改ページ）
@@ -99,6 +101,7 @@ node .cli/build-cli.js projects/sample/manual.json out.html
 | `images[]` | 画像（PNG・SVG）を再帰的に読むフォルダ（既定 `images`） |
 | `variables` | 差し込み項目 `{{名前}}` の値（例: `{"薬局名": "〇〇薬局"}`）。`title` / `version` / `revisedOn` などは組み込みで使える |
 | `protocol` | 疑義照会プロトコルの取り決め（`revisions[]`: 版・適用開始日・パターン・項目の増減・署名日・署名者）。[docs/protocol-patterns.md](docs/protocol-patterns.md) |
+| `theme` | `"document"` で書式デザイン（公文書の体裁）。省略時はマニュアルのデザイン |
 | `chapters[]` | 章の並び。`file` は `chapters/xxx.md` / `chapters/xxx.json` / `"catalog"`。`group`、`title`（表示タイトル）、手順の `source` / `sub` を補える |
 
 PDF にするには、生成した HTML を Chrome で開いて印刷（A4）するか、次のコマンドを使います。

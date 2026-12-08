@@ -36,7 +36,7 @@ export function buildManualHtml(manual: Manual, options: ExportOptions): ExportR
     const title = escapeHtml(options.documentTitle ?? manual.title);
 
     const body = manual.book ? buildBookBody(manual, rendered) : buildPlainBody(manual, rendered);
-    const html = wrapDocument(title, options.css, manual.book ? "book" : "plain", body);
+    const html = wrapDocument(title, options.css, bodyClassOf(manual), body);
     return { html, warnings };
   } catch (error) {
     console.error("[buildManualHtml] HTML の生成に失敗しました:", error);
@@ -104,7 +104,7 @@ export function buildChapterHtml(manual: Manual, chapterIndex: number, options: 
     const label = manual.book ? labels[chapterIndex] : "";
     const body = manual.book || manual.chapters.length > 1 ? buildArticle(target, label) : buildSingleArticle(target);
     return {
-      html: wrapDocument(escapeHtml(chapterTitle(chapter)), options.css, manual.book ? "book" : "plain", body),
+      html: wrapDocument(escapeHtml(chapterTitle(chapter)), options.css, bodyClassOf(manual), body),
       warnings: target.warnings.map((w) => `章「${chapterTitle(chapter)}」: ${w}`),
       chapterHtml: target.html,
     };
@@ -112,6 +112,11 @@ export function buildChapterHtml(manual: Manual, chapterIndex: number, options: 
     console.error("[buildChapterHtml] 章プレビューの生成に失敗しました:", error);
     throw error;
   }
+}
+
+/** body のクラス: 統合版 / 単体と、デザイン（theme-document = 合意書・報告書のような書式の体裁） */
+function bodyClassOf(manual: Manual): string {
+  return `${manual.book ? "book" : "plain"}${manual.theme === "document" ? " theme-document" : ""}`;
 }
 
 function wrapDocument(title: string, css: string, bodyClass: string, body: string): string {

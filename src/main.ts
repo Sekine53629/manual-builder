@@ -106,6 +106,7 @@ const ui = {
   book: byId<HTMLInputElement>("manual-book"),
   autoNumber: byId<HTMLInputElement>("manual-autonumber"),
   variables: byId<HTMLTextAreaElement>("manual-variables"),
+  theme: byId<HTMLSelectElement>("manual-theme"),
   templateCount: byId<HTMLElement>("template-count"),
   templateList: byId<HTMLUListElement>("template-list"),
   saveTemplate: byId<HTMLButtonElement>("save-template-button"),
@@ -1597,6 +1598,7 @@ function syncUiFromManifest(): void {
   ui.book.checked = manifest.book ?? false;
   ui.autoNumber.checked = manifest.autoNumberGroups ?? false;
   ui.variables.value = formatVariableLines(manifest.variables);
+  ui.theme.value = manifest.theme ?? "manual";
 }
 
 function syncManifestFromUi(): void {
@@ -1611,6 +1613,11 @@ function syncManifestFromUi(): void {
   manifest.coverNotes = ui.notes.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
   manifest.book = ui.book.checked;
   manifest.autoNumberGroups = ui.autoNumber.checked;
+  if (ui.theme.value === "document") {
+    manifest.theme = "document";
+  } else {
+    delete manifest.theme;
+  }
   const variables = parseVariableLines(ui.variables.value);
   if (Object.keys(variables).length > 0) {
     manifest.variables = variables;
@@ -2489,6 +2496,7 @@ function setupEvents(): void {
     input.addEventListener("input", syncManifestFromUi);
   }
   ui.book.addEventListener("change", syncManifestFromUi);
+  ui.theme.addEventListener("change", syncManifestFromUi);
   ui.autoNumber.addEventListener("change", syncManifestFromUi);
 
   ui.appendChapter.addEventListener("click", () => void openInsertDialog(manifest?.chapters.length ?? 0));
