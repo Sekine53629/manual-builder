@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>疑義照会プロトコル書式</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+JP:wght@400;700&display=swap">
+<style>
+/* _site-patterns 01-public-data（公共データ型）に準拠。罫線だけで区切る・カード/影/大きな角丸/ピル/グラデーションなし
+   紙 #fbfbf9 / 墨 #1b1b1b / 文字2 #5a5a57 / 罫 #cfcfca / アクセント紺 #1b3a8a（リンク・ボタンだけ）
+   本文 BIZ UDPGothic、数字 IBM Plex Mono。用紙プレビューだけ明朝（紙の書式の例外） */
+:root{color-scheme:light;--s1:4px;--s2:8px;--s3:16px;--s4:24px;--s5:40px;--s6:64px;
+ --fs-note:.875rem;--fs-body:1rem;--fs-lead:1.125rem;--fs-h3:1.25rem;--fs-h2:1.75rem;--fs-h1:2.5rem;
+ --lh-body:1.75;--lh-dense:1.45;--lh-head:1.35;--radius:2px;--measure:38em;--maxw:1200px;
+ --paper:#fbfbf9;--ink:#1b1b1b;--ink-2:#5a5a57;--rule:#cfcfca;--rule-strong:#1b1b1b;--accent:#1b3a8a;--accent-h:#142c6b;--focus:#0a58ca;
+ --font-body:"BIZ UDPGothic","Noto Sans JP","Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;
+ --font-mono:"IBM Plex Mono","BIZ UDGothic",monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:var(--fs-body);line-height:var(--lh-body);letter-spacing:.02em;line-break:strict;overflow-x:clip}
+h1,h2,h3{line-height:var(--lh-head);letter-spacing:.01em;font-feature-settings:"palt";margin:0}
+a{color:var(--accent)}
+.inner{max-width:var(--maxw);margin:0 auto;padding-inline:max(4vw,var(--s3))}
+.topline{background:var(--ink);color:#f2f2ee;font-size:var(--fs-note);padding-block:var(--s1)}
+.masthead{border-bottom:3px solid var(--rule-strong)}
+.masthead .inner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2) var(--s4);padding-block:var(--s3)}
+.sitename{font-weight:700;font-size:var(--fs-h3);line-height:1.3}
+.masthead .who{font-size:var(--fs-note);color:var(--ink-2)}
+.pagehead .inner{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s3) var(--s5);align-items:end;padding-block:var(--s5) var(--s4)}
+.pagehead h1{font-size:var(--fs-h1)}
+.pagehead p{margin:var(--s2) 0 0;max-width:var(--measure);color:var(--ink-2)}
+.dl{display:flex;flex-direction:column;align-items:flex-end;gap:var(--s1)}
+button{font:inherit;cursor:pointer;letter-spacing:inherit}
+.btn{font-weight:700;color:#fff;background:var(--accent);border:0;border-radius:var(--radius);padding:0 var(--s4);min-height:40px}
+.btn:hover{background:var(--accent-h)}
+.btn:disabled{opacity:.5;cursor:default}
+.msg{font-size:var(--fs-note);color:var(--ink-2);min-height:1.5em}
+.wrap{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:var(--s5);padding-block:var(--s4) var(--s6);border-top:1px solid var(--rule)}
+.side section{border-top:1px solid var(--rule-strong);padding-block:var(--s3) var(--s4)}
+.side section+section{border-top:1px solid var(--rule)}
+.side section:first-child{border-top:0;padding-top:0}
+.side h2{font-size:var(--fs-h3);margin-bottom:var(--s3)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3)}
+label.f{display:flex;flex-direction:column;font-size:var(--fs-note);font-weight:700;color:var(--ink-2);gap:var(--s1)}
+input[type=text],input[type=date],select{font:inherit;font-size:var(--fs-body);font-weight:400;color:var(--ink);background:#fff;border:1px solid var(--ink-2);border-radius:var(--radius);padding:7px 10px;min-height:40px;width:100%}
+input[type=date]{font-family:var(--font-mono)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.presets{display:flex;flex-wrap:wrap;border:1px solid var(--ink);border-radius:var(--radius);margin-bottom:var(--s2);width:fit-content}
+.presets button{border:0;border-left:1px solid var(--ink);background:#fff;color:var(--ink);padding:0 var(--s3);min-height:40px}
+.presets button:first-child{border-left:0}
+.presets button.on{background:var(--ink);color:#fff;font-weight:700}
+.hint{font-size:var(--fs-note);color:var(--ink-2);margin:var(--s1) 0 var(--s2)}
+table.items{width:100%;border-collapse:collapse;line-height:var(--lh-dense);margin-top:var(--s2)}
+.items th{text-align:left;font-size:var(--fs-note);color:var(--ink-2);font-weight:700;border-bottom:2px solid var(--ink);padding:var(--s2) var(--s2) var(--s2) 0}
+.items td{border-bottom:1px solid var(--rule);padding:var(--s2) var(--s2) var(--s2) 0;vertical-align:top}
+.items th.c,.items td.c{text-align:center;width:3.4em}
+.items td .no{font-family:var(--font-mono);color:var(--ink-2);margin-right:.4em}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:var(--ink);margin:2px 0 0}
+.chk{display:flex;gap:var(--s2);align-items:flex-start;padding-block:2px}
+.chk input{flex:none}
+.sub-btn{font-size:var(--fs-note);color:var(--accent);background:#fff;border:1px solid var(--accent);border-radius:var(--radius);padding:0 var(--s3);min-height:36px}
+.sub-btn:hover{background:#eef1f8}
+.del{color:#b42318;border-color:#b42318}.del:hover{background:#fbeeed}
+.rowbtns{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s2)}
+.sechead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:var(--s2);margin-bottom:var(--s3)}
+.sechead h2{margin:0!important}
+.chk.show{font-size:var(--fs-note);font-weight:700}
+.secbody[hidden]{display:none}
+textarea{font:inherit;font-size:var(--fs-body);font-weight:400;color:var(--ink);background:#fff;border:1px solid var(--ink-2);border-radius:var(--radius);padding:7px 10px;width:100%;line-height:var(--lh-dense);resize:vertical}
+.itemlist{list-style:none;margin:var(--s2) 0 0;padding:0;border-top:2px solid var(--ink)}
+.itemlist li{border-bottom:1px solid var(--rule);padding-block:var(--s2)}
+.itemlist li.off .no,.itemlist li.off input[type=text]{color:var(--ink-2)}
+.it-row{display:grid;grid-template-columns:20px 2em minmax(0,1fr) auto;gap:var(--s2);align-items:center}
+.it-row .no{font-family:var(--font-mono);text-align:right;color:var(--ink)}
+.it-row input[type=text]{min-height:36px;padding:5px 8px}
+.it-row .chk{font-size:var(--fs-note);white-space:nowrap}
+.itemlist details{margin:var(--s1) 0 0 calc(20px + 2em + 2*var(--s2))}
+.itemlist summary{font-size:var(--fs-note);color:var(--accent);cursor:pointer;width:fit-content}
+.itemlist details .f{margin-top:var(--s2)}
+.exlist{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.exlist li{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:var(--s2);align-items:center;border-bottom:1px solid var(--rule);padding-block:6px}
+.exlist input[type=text]{min-height:36px;padding:5px 8px}
+.side section.savebox{border-top:0;border-bottom:3px solid var(--rule-strong);padding-top:0;margin-bottom:var(--s2)}
+.savebox .btn{min-height:36px;padding:0 var(--s3)}
+.saverow select{font:inherit;font-weight:400;color:var(--ink);background:#fff;border:1px solid var(--ink-2);border-radius:var(--radius);padding:7px 10px;min-height:40px;width:100%}
+.filebox{margin-top:var(--s2)}.filebox summary{font-size:var(--fs-note);color:var(--accent);cursor:pointer;width:fit-content}
+.filelab{display:inline-flex;align-items:center;cursor:pointer}
+.radios{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s4)}
+.paperbox{position:sticky;top:var(--s3);align-self:start}
+.tabs{display:flex;flex-wrap:wrap;gap:0 var(--s4);border-bottom:1px solid var(--rule);margin-bottom:var(--s3)}
+.tabs button{border:0;border-bottom:2px solid transparent;background:none;color:var(--ink-2);padding:var(--s2) 0;margin-bottom:-1px;min-height:40px}
+.tabs button.on{color:var(--ink);font-weight:700;border-bottom-color:var(--ink)}
+.scrollp{overflow:auto;max-height:calc(100svh - 96px);background:#ecece8;border:1px solid var(--rule);padding:var(--s4)}
+.paper{background:#fff;color:#000;width:min(100%,640px);margin:0 auto;padding:36px 40px;border:1px solid var(--rule);font:13px/1.75 "Noto Serif JP","Yu Mincho","YuMincho","Hiragino Mincho ProN","IPAexMincho",serif;letter-spacing:0;min-height:820px}
+.paper h3{text-align:center;font-size:18px;margin:0 0 4px;letter-spacing:.06em}
+.paper .sub{text-align:center;font-size:12px;margin:0 0 16px}
+.paper h4{font-size:13px;margin:14px 0 4px}
+.paper p{margin:4px 0}
+.paper .r{text-align:right}
+.paper table{border-collapse:collapse;width:100%;margin:6px 0 10px;font-size:12px}
+.paper th,.paper td{border:1px solid #333;padding:3px 5px;vertical-align:top;text-align:left}
+.paper th{background:#f2f2f2;text-align:center}
+.paper .blank{display:inline-block;min-width:8em;border-bottom:1px solid #000}
+.colophon{border-top:3px solid var(--ink);font-size:var(--fs-note);color:var(--ink-2)}
+.colophon .inner{padding-block:var(--s4) var(--s5)}
+.colophon p{margin:0 0 var(--s2);max-width:var(--measure)}
+@media(max-width:800px){.pagehead .inner{grid-template-columns:minmax(0,1fr)}.dl{align-items:flex-start}.pagehead h1{font-size:var(--fs-h2)}
+ .wrap{grid-template-columns:minmax(0,1fr)}.paperbox{position:static;order:-1}.scrollp{max-height:none;padding:var(--s2)}.paper{padding:20px 16px;min-height:0}}
+@media(max-width:420px){.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="topline"><div class="inner">公開されている各地の疑義照会簡素化プロトコルを参考に作成した書式です。</div></div>
+<header class="masthead"><div class="inner">
+  <span class="sitename">薬局 様式集</span>
+  <span class="who">薬局内の事務手続き用</span>
+</div></header>
+<div class="pagehead"><div class="inner">
+  <div>
+    <h1>疑義照会プロトコル 書式</h1>
+    <p>締結する内容と医療機関・薬局の情報を入れると、合意書と報告書の書式を Excel でダウンロードできます。</p>
+  </div>
+  <div class="dl">
+    <button class="btn" id="dlbtn" type="button">Excel をダウンロード</button>
+    <span class="msg" id="msg"></span>
+  </div>
+</div></div>
+<div class="inner">
+<div class="wrap">
+  <div class="side">
+    <section class="savebox">
+      <h2>保存した書式</h2>
+      <div class="saverow">
+        <label class="f">医療機関ごとの保存<select id="savedList"><option value="">（新しい書式）</option></select></label>
+      </div>
+      <div class="rowbtns">
+        <button type="button" class="btn" data-act="db-save">保存</button>
+        <button type="button" class="sub-btn" data-act="db-saveas">別の名前で保存</button>
+        <button type="button" class="sub-btn del" data-act="db-del">削除</button>
+      </div>
+      <p class="hint" id="saveState"></p>
+      <details class="filebox"><summary>ファイルに保存・ファイルから読み込む</summary>
+        <div class="rowbtns"><button type="button" class="sub-btn" data-act="file-out">ファイルに保存（.json）</button>
+        <label class="sub-btn filelab">ファイルから読み込む<input type="file" id="fileIn" accept=".json,application/json" hidden></label></div>
+      </details>
+    </section>
+    <section>
+      <h2>締結する内容</h2>
+      <div class="presets" id="presets"></div>
+      <p class="hint" id="presetNote"></p>
+      <div class="radios" id="report"></div>
+      <p class="hint">番号は採用した項目の順に自動で振られます。文言は直接書き換えられます。</p>
+      <ol class="itemlist" id="items"></ol>
+      <div class="rowbtns"><button type="button" class="sub-btn" data-act="add-item">項目を追加</button><button type="button" class="sub-btn" data-act="reset-items">最初の文言に戻す</button></div>
+      <label class="f" style="margin-top:16px">その他の個別合意項目（空欄なら無し）<input type="text" id="other"></label>
+    </section>
+    <section>
+      <div class="sechead"><h2>運用の原則</h2><label class="chk show"><input type="checkbox" data-show="principles">別紙に載せる</label></div>
+      <div class="secbody" data-body="principles">
+        <label class="f">1行に1つ。番号は自動で付きます<textarea id="principles" rows="6"></textarea></label>
+        <div class="rowbtns"><button type="button" class="sub-btn" data-act="reset-principles">最初の文言に戻す</button></div>
+      </div>
+    </section>
+    <section>
+      <div class="sechead"><h2>対象外とする医薬品</h2><label class="chk show"><input type="checkbox" data-show="excl">別紙に載せる</label></div>
+      <div class="secbody" data-body="excl">
+        <ul class="exlist" id="excl"></ul>
+        <div class="rowbtns"><button type="button" class="sub-btn" data-act="add-excl">医薬品を追加</button><button type="button" class="sub-btn" data-act="reset-excl">最初の一覧に戻す</button></div>
+      </div>
+    </section>
+    <section>
+      <div class="sechead"><h2>改定履歴</h2><label class="chk show"><input type="checkbox" data-show="history">別紙に載せる</label></div>
+    </section>
+    <section>
+      <h2>医療機関（甲）</h2>
+      <div class="grid2">
+        <label class="f">名称<input type="text" id="h_name"></label>
+        <label class="f">代表者（職名・氏名）<input type="text" id="h_rep"></label>
+        <label class="f">所在地<input type="text" id="h_addr"></label>
+        <label class="f">FAX<input type="text" id="h_fax"></label>
+      </div>
+    </section>
+    <section>
+      <h2>保険薬局（乙）</h2>
+      <div class="grid2">
+        <label class="f">名称<input type="text" id="p_name"></label>
+        <label class="f">開設者（職名・氏名）<input type="text" id="p_rep"></label>
+        <label class="f">所在地<input type="text" id="p_addr"></label>
+        <label class="f">管理薬剤師<input type="text" id="p_mgr"></label>
+        <label class="f">電話<input type="text" id="p_tel"></label>
+        <label class="f">FAX<input type="text" id="p_fax"></label>
+      </div>
+    </section>
+    <section>
+      <h2>運用</h2>
+      <div class="grid2">
+        <label class="f">版<input type="text" id="ver" value="1.0"></label>
+        <label class="f">適用開始日<input type="date" id="start"></label>
+        <label class="f">報告期限<input type="text" id="deadline" value="調剤日の翌営業日"></label>
+        <label class="f">報告手段<input type="text" id="means" value="FAX"></label>
+        <label class="f">見直し頻度<input type="text" id="review" value="6か月"></label>
+      </div>
+      <p class="hint">空欄の項目は、書式では記入欄（下線）になります。処方修正報告書・服薬情報提供書の日付・患者・処方医は、Excel の「入力」シートで入れます（日付は空欄なら本日）。残しておくときは、上の「保存」を押してください。</p>
+    </section>
+    <section>
+      <h2>ダウンロードする書式</h2>
+      <div id="docs"></div>
+    </section>
+  </div>
+  <div class="paperbox">
+    <div class="tabs" id="tabs"></div>
+    <div class="scrollp"><div class="paper" id="paper"></div></div>
+  </div>
+</div>
+</div>
+<footer class="colophon"><div class="inner">
+  <p>書式の項目は、公開されている医療機関の疑義照会簡素化プロトコル（PBPM 事前合意）を参考にしています。締結の内容は、医療機関と協議して決めてください。</p>
+  <p>「保存」した書式と入力内容は、このパソコンのブラウザの中にだけ保存され、外部には送信されません。別のパソコンで使うときは「ファイルに保存（.json）」で持ち出し、「ファイルから読み込む」で開いてください。</p>
+</div></footer>
+<script src="exceljs.min.js"></script>
+<script>
+{
+const ITEMS=[
+ [1,"成分名が同一の銘柄変更","先発品同士・後発品同士を含む","適応・用法用量が異なる銘柄は不可。後発品→先発品は患者負担（選定療養）を説明",0],
+ [2,"内服薬の剤形変更","用法・用量が変わらない類似剤形の範囲（錠剤・カプセル・OD錠／散剤・顆粒・DS／液剤・シロップ）","外用剤の剤形・基剤の変更は不可",0],
+ [3,"別規格製剤への規格変更","合計投与量が変わらない場合（例：5mg 2錠→10mg 1錠）","生物学的同等性が保たれない製剤は不可",0],
+ [4,"外用剤の包装・規格変更","処方総量が変わらない場合（例：軟膏5g×2→10g×1）","剤形変更は不可",0],
+ [5,"半割・粉砕・混合（またはその逆）","服用困難・アドヒアランス向上が目的で、安定性に問題がない場合","抗悪性腫瘍剤、催奇形性のある薬剤、徐放性・腸溶性製剤は不可",1],
+ [6,"一包化","患者の希望、またはアドヒアランス不良・手指の障害等の場合","「一包化不可」のコメントがある場合は除く。加算等の患者負担を説明",1],
+ [7,"残薬調整による投与日数の短縮","継続処方薬に残薬がある場合（外用剤の本数減を含む）。実物確認が原則","日数の延長・処方の削除は不可。残薬の理由を服薬情報提供書で伝える",1],
+ [8,"週1回・月1回・隔日製剤の日数適正化","連日投与薬と同一日数で処方され、誤りが明確な場合","抗悪性腫瘍剤、メトトレキサート製剤は不可",1],
+ [9,"外用剤の用法（部位・回数）の追記","処方医の口頭指示が薬歴・面談で明確な場合","追記のみ（変更は不可）",1],
+ [10,"用法の補完・適正化","漢方薬の食前、ビスホスホネート製剤の起床時など添付文書どおりにする","初回は疑義照会し、2回目以降を対象とする",1],
+ [11,"配合剤と単剤の組み合わせの相互変更","同一成分・同一含量で服用歴がある場合","内服薬に限る",1],
+ [12,"次回受診日に合わせた日数の調整","継続処方薬で次回受診日までの日数に過不足がある場合","向精神薬の延長、新規・臨時薬は不可",1]];
+const EXCL=["麻薬","覚醒剤原料","抗悪性腫瘍剤（内服抗がん剤を含む）","免疫抑制剤","抗てんかん薬","生物学的製剤","メトトレキサート製剤・ワルファリン（規格変更）","向精神薬の投与日数の延長"];
+const PRESETS=[
+ {id:"A",label:"A 基本型",items:[1,2,3,4],ex:[0,1,2],note:"銘柄・剤形・規格・包装の形式的な変更だけ。初めて結ぶ医療機関や試行向け。"},
+ {id:"B",label:"B 標準型",items:[1,2,3,4,5,6,7,8,9],ex:[0,1,2,3],note:"基本型＋半割・粉砕、一包化、残薬調整、週1回製剤の日数、外用剤の用法追記。公開例の大半がこの範囲。"},
+ {id:"C",label:"C 拡張型",items:[1,2,3,4,5,6,7,8,9,10,11,12],ex:[0,1,2,3,4,5,6,7],note:"標準型＋用法の補完、配合剤⇔単剤、次回受診日までの日数調整。高齢・多剤・在宅が多い場合。"}];
+const DOCS=[["agree","合意書"],["items","別紙（対象項目一覧）"],["report","処方修正報告書"],["trace","服薬情報提供書"],["amend","改定確認書"]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const PRINCIPLES="処方箋に「変更不可」等の記載や処方医のコメントがある場合は、その指示に従う。\n添付文書の効能・効果、用法・用量を遵守し、患者の利便性・アドヒアランスが向上する場合に限る。\n在庫がないことを理由とした変更は行わない。\n変更の前に、患者または家族に変更内容・服用方法・患者負担額の変化を説明し、同意を得る。\n本プロトコルに該当しない変更、判断に迷う場合は、従来どおり疑義照会する。";
+const FIELDS=["h_name","h_rep","h_addr","h_fax","p_name","p_rep","p_addr","p_mgr","p_tel","p_fax","ver","start","deadline","means","review","other","principles"];
+const defItems=()=>ITEMS.map(i=>({id:i[0],name:i[1],cond:i[2],ex:i[3],r:i[4],use:false,rep:!!i[4]}));
+const defExcl=()=>EXCL.map((e,k)=>({id:k,name:e,on:false}));
+let st={preset:"B",items:defItems(),excl:defExcl(),show:{principles:1,excl:1,history:1},policy:"simple",docs:{agree:1,items:1,report:1,trace:1,amend:0},tab:"items"};
+function applyPreset(id){const p=PRESETS.find(x=>x.id===id);st.preset=id;st.items.forEach(x=>{if(x.id==null)return;x.use=p.items.includes(x.id);x.rep=st.policy==="all"?true:!!x.r});st.excl.forEach(e=>{if(e.id!=null)e.on=p.ex.includes(e.id)})}
+const KEY="gigi-form-v2";
+function applySaved(s){const o=s.st||{};
+  if(Array.isArray(o.items))st.items=o.items;else if(o.use)st.items.forEach(x=>{x.use=!!o.use[x.id];x.rep=!!(o.rep||{})[x.id]});
+  if(Array.isArray(o.excl))st.excl=o.excl;else if(o.ex)st.excl.forEach(e=>e.on=!!o.ex[e.id]);
+  for(const k of ["preset","policy","docs","tab","show"])if(o[k]!=null)st[k]=o[k];
+  FIELDS.forEach(f=>{if(s.v&&s.v[f]!=null)$(f).value=s.v[f]})}
+function snapshot(){const v={};FIELDS.forEach(f=>v[f]=$(f).value);return{st:JSON.parse(JSON.stringify(st)),v}}
+try{const s=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem("gigi-form")||"null");if(s)applySaved(s);else applyPreset("B")}catch(e){applyPreset("B")}
+if(!$("principles").value.trim())$("principles").value=PRINCIPLES;
+let booting=true;
+function save(){if(!booting)dirty=true;try{localStorage.setItem(KEY,JSON.stringify({...snapshot(),curId,dirty}))}catch(e){}showSaveState()}
+const v=f=>$(f).value.trim();
+function jdate(d){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||"");return m?`${m[1]}年${+m[2]}月${+m[3]}日`:"　　　年　　月　　日"}
+function chosen(){const it=st.items.filter(x=>x.use&&x.name.trim()).map(x=>({name:x.name.trim(),cond:x.cond,ex:x.ex,rep:x.rep}));if(v("other"))it.push({name:"その他（個別に合意した項目）",cond:v("other"),ex:"",rep:true});return it}
+/* 書式は「ブロック」の並びで持ち、プレビューと Excel の両方を同じ並びから作る。B=空欄 */
+const B="\u0000";
+function val(f){return v(f)||B}
+/* Excel の「入力」シートを参照する数式。F(数式, プレビュー表示) */
+const F=(f,p)=>({f,p});
+const IN={issue:3,disp:4,report:5,dept:6,doc:7,pid:8,pname:9,birth:10,pharm:11};
+const ref=k=>`'入力'!$C$${IN[k]}`;
+const JFMT='"yyyy""年""m""月""d""日"""';
+const today=()=>{const d=new Date();return`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`};
+const dateOrToday=k=>F(`TEXT(IF(${ref(k)}="",TODAY(),${ref(k)}),${JFMT})`,today());
+const dateOrBlank=k=>F(`IF(${ref(k)}="","　　年　　月　　日",TEXT(${ref(k)},${JFMT}))`,"　　年　　月　　日");
+const textIn=k=>F(`${ref(k)}&""`,"");
+const addressee=h=>F(`${h===B?'"＿＿＿＿＿＿"':xq(h)}&"　"&IF(${ref("dept")}="","　　　　科",${ref("dept")})&"　"&IF(${ref("doc")}="","　　　　　　",${ref("doc")})&"　先生　御侍史"`,[h,"　　　　　科　　　　　　　先生　御侍史"]);
+const xq=t=>'"'+String(t).replace(/"/g,'""').replace(/\n/g,'"&CHAR(10)&"')+'"';
+function build(kind){
+ const it=chosen(),h=val("h_name"),p=val("p_name"),ex=st.excl.filter(e=>e.on&&e.name.trim()).map(e=>e.name.trim());
+ const sign=[["","甲（医療機関）","乙（保険薬局）"],["所在地",val("h_addr"),val("p_addr")],["名称",h,p],["職名・氏名",val("h_rep"),val("p_rep")],["署名（自署）","\n\n","\n\n"],["署名日","　　　年　　月　　日","　　　年　　月　　日"]];
+ const sp=[2,5,5];
+ if(kind==="agree")return[
+  {t:"title",s:"院外処方箋における疑義照会簡素化プロトコルの運用に関する合意書"},
+  {t:"p",s:[h,"（以下「甲」という。）と",p,"（以下「乙」という。）は、甲が発行する院外処方箋の調剤において、患者の利便性の向上と医療安全の確保、ならびに処方医および薬剤師の業務負担の軽減を図るため、別紙「疑義照会簡素化プロトコル」（以下「本プロトコル」という。）の運用について、次のとおり合意する。"]},
+  {t:"h",s:"第1条（目的）"},{t:"p",s:"本合意は、薬剤師法第23条第2項に規定する処方医の同意について、本プロトコルに定める範囲に限り、あらかじめ包括的に得られたものとして取り扱うことにより、形式的な疑義照会を簡素化することを目的とする。"},
+  {t:"h",s:"第2条（適用範囲）"},{t:"p",s:"1　本プロトコルは、甲の外来で発行された院外処方箋を乙が応需した場合に限り適用する。\n2　本プロトコルに定める項目に該当しない変更、および判断に迷う場合は、従来どおり処方医に疑義照会を行う。\n3　処方箋に「変更不可」「含量規格変更不可」「剤形変更不可」等の記載、またはこれに準ずる処方医のコメントがある場合は、その指示を優先する。\n4　本プロトコルは、薬剤師法第24条に基づく疑義照会を妨げるものではない。"},
+  {t:"h",s:"第3条（患者への説明と同意）"},{t:"p",s:"乙は、本プロトコルに基づき処方を変更して調剤する場合、患者または家族に変更の内容・理由・服用方法・患者負担額の変化等を十分に説明し、同意を得たうえで実施する。"},
+  {t:"h",s:"第4条（記録と事後報告）"},{t:"p",s:["1　乙は、本プロトコルに基づき処方を変更した場合、調剤録および薬剤服用歴に「プロトコルに基づく変更」である旨と該当項目番号を記録する。\n2　乙は、別紙で報告を要する項目について、処方修正報告書により",val("deadline"),"までに",val("means"),"で甲へ報告する。\n3　甲は、報告を受けた内容を診療録に反映する。"]},
+  {t:"h",s:"第5条（責任）"},{t:"p",s:"乙が本プロトコルを逸脱して処方を変更したことにより生じた事故等については、乙がその責任を負う。甲および乙は、事故等が生じた場合、速やかに相互に連絡し、協議のうえ対応する。"},
+  {t:"h",s:"第6条（個人情報の保護）"},{t:"p",s:"甲および乙は、本合意の運用にあたって知り得た患者の個人情報を関係法令に従って適正に取り扱い、本合意の目的以外に利用しない。"},
+  {t:"h",s:"第7条（見直し）"},{t:"p",s:["甲および乙は、本プロトコルの運用状況を",val("review"),"ごとに確認し、必要に応じて協議のうえ別紙を改定する。"]},
+  {t:"h",s:"第8条（改定と署名）"},{t:"p",s:"1　別紙を改定するときは、改定内容・改定後の版・適用開始日を記載した改定確認書を作成し、甲乙の署名をもって確定する。\n2　改定は改定確認書の適用開始日から適用する。署名がそろう前に適用開始日を迎えたときは、署名がそろった日から適用する。"},
+  {t:"h",s:"第9条（有効期間・解除）"},{t:"p",s:"1　本合意の有効期間は締結日から1年間とし、期間満了の1か月前までに申出がないときは、さらに1年間更新し、以後も同様とする。\n2　甲または乙は、相手方に書面で通知することにより、本合意を解除することができる。\n3　甲は、乙の運用により患者に著しい不利益が生じたと認める場合、直ちに本合意を解除することができる。"},
+  {t:"h",s:"第10条（協議）"},{t:"p",s:"本合意に定めのない事項は、甲乙誠意をもって協議し解決する。"},
+  {t:"p",s:["本合意の成立を証するため、本書を2通作成し、甲乙署名（自署）のうえ、各1通を保有する。\n運用開始日：",jdate(v("start"))]},
+  {t:"table",span:sp,rows:sign,head:1}];
+ if(kind==="items"){let n=0;const H=t=>({t:"h",s:`${++n}. ${t}`});const out=[
+  {t:"title",s:"別紙　疑義照会簡素化プロトコル（対象項目一覧）"},
+  {t:"sub",s:[h,"と",p,"の合意書に付す別紙　版 ",val("ver")," ／ 適用開始日 ",jdate(v("start"))]}];
+  const pr=v("principles").split("\n").map(x=>x.trim()).filter(Boolean);
+  if(st.show.principles&&pr.length)out.push(H("運用の原則"),{t:"p",s:pr.map((x,k)=>`${k+1}　${x}`).join("\n")});
+  if(st.show.excl&&ex.length)out.push(H("対象外とする医薬品"),{t:"table",span:[12],rows:[["医薬品・処方"],...ex.map(e=>[e])],head:1});
+  out.push(H("簡素化の対象項目"),
+  {t:"table",span:[1,3,4,3,1],head:1,rows:[["No.","項目","条件・例","除外・注意","報告"],...it.map((x,k)=>[String(k+1),x.name,x.cond,x.ex,x.rep?"〇":"－"])]},
+  {t:"p",s:["報告「〇」の項目は、処方修正報告書により",val("deadline"),"までに",val("means"),"（FAX：",val("h_fax"),"）で報告する。報告「－」の項目も薬剤服用歴に記録する。"]});
+  if(st.show.history)out.push(H("改定履歴"),{t:"table",span:[1,3,4,2,2],head:1,rows:[["版","適用開始日","内容","署名日","署名者"],[val("ver"),jdate(v("start")),"初版","",""],["","","","",""],["","","","",""]]});
+  return out}
+ if(kind==="report"){const labels=it.map((x,k)=>`□ ${k+1} ${x.name}`);const rows=[];for(let k=0;k<labels.length;k+=2)rows.push([labels[k],labels[k+1]||""]);return[
+  {t:"title",s:"処方修正報告書"},{t:"sub",s:"疑義照会簡素化プロトコルに基づく事後報告（FAX 送信用）"},
+  {t:"right",s:["送信先 FAX：",val("h_fax"),"　報告日：",dateOrToday("report")]},
+  {t:"p",s:addressee(h)},
+  {t:"p",s:"患者（または家族）に変更内容を説明し同意を得たうえで、疑義照会簡素化プロトコルに基づき、下記のとおり処方を修正して調剤しましたので報告いたします。"},
+  {t:"table",span:[2,4,2,4],rows:[["処方箋発行日",dateOrToday("issue"),"調剤日",dateOrToday("disp")],["患者ID",textIn("pid"),"患者氏名",textIn("pname")],["生年月日",dateOrBlank("birth"),"処方医",textIn("doc")]]},
+  {t:"h",s:"該当項目（該当するものに✓）"},{t:"table",span:[6,6],rows},
+  {t:"h",s:"変更内容"},{t:"table",span:[6,6],head:1,rows:[["変更前（処方内容）","変更後（調剤内容）"],["\n\n\n\n","\n\n\n\n"]]},
+  {t:"h",s:"備考（変更の理由・患者の状況など）"},{t:"table",span:[12],rows:[["\n\n\n"]]},
+  {t:"p",s:"□ 服薬情報提供書（残薬調整・一包化の理由）を添付"},
+  {t:"table",span:[3,9],rows:[["保険薬局",p],["所在地",val("p_addr")],["電話／FAX",[val("p_tel")," ／ ",val("p_fax")]],["報告者（薬剤師）",textIn("pharm")]]}]}
+ if(kind==="trace")return[
+  {t:"title",s:"服薬情報提供書（トレーシングレポート）"},{t:"sub",s:"残薬調整・一包化など、処方医へお伝えしたい服薬状況"},
+  {t:"right",s:["送信先 FAX：",val("h_fax"),"　報告日：",dateOrToday("report")]},
+  {t:"p",s:addressee(h)},
+  {t:"right",s:["保険薬局：",p,"　電話：",val("p_tel"),"　FAX：",val("p_fax"),"\n担当薬剤師：",F(`IF(${ref("pharm")}="","　　　　　　　",${ref("pharm")})`,"　　　　　　　")]},
+  {t:"p",s:"この情報は緊急性のないものとして、処方医へのフィードバックを目的にお送りします。緊急性のある内容は電話で疑義照会いたします。"},
+  {t:"table",span:[2,4,2,4],rows:[["患者ID",textIn("pid"),"患者氏名",textIn("pname")],["生年月日",dateOrBlank("birth"),"処方箋発行日",dateOrToday("issue")]]},
+  {t:"p",s:"□ 患者は、この情報を処方医へ伝えることに同意しています。"},
+  {t:"h",s:"報告の区分"},{t:"table",span:[6,6],rows:[["□ 残薬調整","□ 一包化の指示追加"],["□ 服薬状況・アドヒアランス","□ 副作用の疑い・体調の変化"],["□ 併用薬・OTC・サプリメント","□ その他（　　　　　）"]]},
+  {t:"h",s:"残薬調整の内容"},{t:"table",span:[4,2,2,2,2],head:1,rows:[["薬剤名","残薬数","処方日数","調剤日数","確認方法"],["","","　日分","　日分","□目視 □申告"],["","","　日分","　日分","□目視 □申告"],["","","　日分","　日分","□目視 □申告"]]},
+  {t:"p",s:"残薬の理由：□ 飲み忘れ　□ 自己判断による中止・減量　□ 副作用・体調　□ 前回日数の過剰　□ 受診間隔の変更　□ その他（　　　）"},
+  {t:"p",s:"一包化の理由：□ 患者の希望　□ 飲み忘れ・飲み間違い　□ 手指の障害等　□ その他（　　　）"},
+  {t:"h",s:"状況と薬剤師の対応・提案"},{t:"table",span:[12],rows:[["\n\n\n\n"]]}];
+ if(kind==="amend")return[
+  {t:"title",s:"疑義照会簡素化プロトコル　改定確認書"},
+  {t:"p",s:[h,"（以下「甲」という。）と",p,"（以下「乙」という。）は、合意書第8条に基づき、別紙「疑義照会簡素化プロトコル」を次のとおり改定することを確認する。"]},
+  {t:"table",span:[3,9],rows:[["改定後の版",val("ver")],["適用開始日",jdate(v("start"))],["改定内容","\n\n\n"],["改定の理由",""]]},
+  {t:"p",s:"1　本改定は上記の適用開始日から適用する。ただし、甲乙の署名がそろう前に適用開始日を迎えたときは、署名がそろった日から適用する。\n2　改定後の対象項目は、本書に添付する別紙（改定後の版）のとおりとする。\n本書を2通作成し、甲乙署名（自署）のうえ、各1通を保有する。"},
+  {t:"table",span:sp,rows:sign,head:1}];
+ return[]}
+/* 文字列片（B=空欄）→ HTML / Excel 文字列 */
+const parts=s=>Array.isArray(s)?s.flat(3):[s];
+const toHtml=s=>parts(s).map(x=>x===B?'<span class="blank"></span>':x&&x.f?toHtml(x.p):esc(x).replace(/\n/g,"<br>")).join("");
+const toText=s=>parts(s).map(x=>x===B?"＿＿＿＿＿＿":x&&x.f?toText(x.p):x).join("");
+/* Excel のセル値：数式片があれば文字列と & でつないだ数式にする */
+const toCell=s=>{const ps=parts(s);if(!ps.some(x=>x&&x.f))return toText(s);
+ const f=ps.map(x=>x===B?'"＿＿＿＿＿＿"':x&&x.f?"("+x.f+")":xq(x)).filter(x=>x!=='""').join("&");return{formula:f,result:toText(s)}};
+function render(){
+ $("paper").innerHTML=build(st.tab).map(b=>{
+  if(b.t==="title")return`<h3>${toHtml(b.s)}</h3>`;
+  if(b.t==="sub")return`<p class="sub">${toHtml(b.s)}</p>`;
+  if(b.t==="h")return`<h4>${toHtml(b.s)}</h4>`;
+  if(b.t==="right")return`<p class="r">${toHtml(b.s)}</p>`;
+  if(b.t==="p")return`<p>${toHtml(b.s)}</p>`;
+  const w=b.span.map(n=>`<col style="width:${(n/12*100).toFixed(1)}%">`).join("");
+  return`<table><colgroup>${w}</colgroup>${b.rows.map((r,i)=>`<tr>${r.map(c=>i===0&&b.head?`<th>${toHtml(c)}</th>`:`<td>${toHtml(c)}</td>`).join("")}</tr>`).join("")}</table>`}).join("");
+ $("tabs").innerHTML=DOCS.map(([id,l])=>`<button type="button" data-t="${id}" class="${st.tab===id?"on":""}">${l}</button>`).join("");
+ save()}
+function drawSide(){
+ $("presets").innerHTML=PRESETS.map(p=>`<button type="button" data-p="${p.id}" class="${st.preset===p.id?"on":""}">${p.label}</button>`).join("");
+ $("presetNote").textContent=(PRESETS.find(p=>p.id===st.preset)||{note:"個別に調整しています。"}).note;
+ $("report").innerHTML=[["simple","簡素報告（形式的な変更は報告不要）"],["all","全件報告"]].map(([id,l])=>`<label class="chk"><input type="radio" name="pol" value="${id}" ${st.policy===id?"checked":""}>${l}</label>`).join("");
+ let n=0;
+ $("items").innerHTML=st.items.map((x,k)=>{const no=x.use?++n:"－";return`<li class="${x.use?"":"off"}"><div class="it-row"><input type="checkbox" data-use="${k}" aria-label="採用" ${x.use?"checked":""}><span class="no">${no}</span><input type="text" data-f="name" data-k="${k}" value="${esc(x.name)}" placeholder="項目名" aria-label="項目名"><label class="chk"><input type="checkbox" data-rep="${k}" ${x.rep?"checked":""} ${x.use?"":"disabled"}>報告</label></div>
+<details${x.open?" open":""} data-k="${k}"><summary>条件・除外を編集</summary><label class="f">条件・例<textarea data-f="cond" data-k="${k}" rows="2">${esc(x.cond)}</textarea></label><label class="f">除外・注意<textarea data-f="ex" data-k="${k}" rows="2">${esc(x.ex)}</textarea></label>
+<div class="rowbtns"><button type="button" class="sub-btn" data-act="up" data-k="${k}" ${k?"":"disabled"}>上へ</button><button type="button" class="sub-btn" data-act="down" data-k="${k}" ${k<st.items.length-1?"":"disabled"}>下へ</button><button type="button" class="sub-btn del" data-act="del-item" data-k="${k}">この項目を削除</button></div></details></li>`}).join("");
+ $("excl").innerHTML=st.excl.map((e,k)=>`<li><input type="checkbox" data-on="${k}" aria-label="対象外にする" ${e.on?"checked":""}><input type="text" data-xf="${k}" value="${esc(e.name)}" placeholder="医薬品・処方" aria-label="医薬品・処方"><button type="button" class="sub-btn del" data-act="del-excl" data-k="${k}" aria-label="削除">削除</button></li>`).join("");
+ document.querySelectorAll("[data-show]").forEach(c=>{c.checked=!!st.show[c.dataset.show]});
+ document.querySelectorAll("[data-body]").forEach(b=>{b.hidden=!st.show[b.dataset.body]});
+ $("docs").innerHTML=DOCS.map(([id,l])=>`<label class="chk"><input type="checkbox" data-d="${id}" ${st.docs[id]?"checked":""}>${l}</label>`).join("")}
+function act(a,k){const L=st.items;
+ if(a==="add-item"){L.push({id:null,name:"",cond:"",ex:"",r:1,use:true,rep:true,open:true});st.preset=""}
+ else if(a==="reset-items"){if(!confirmReset())return;st.items=defItems();applyPreset(st.preset||"B")}
+ else if(a==="del-item"){L.splice(k,1);st.preset=""}
+ else if(a==="up"&&k>0){[L[k-1],L[k]]=[L[k],L[k-1]];L[k-1].open=true}
+ else if(a==="down"&&k<L.length-1){[L[k+1],L[k]]=[L[k],L[k+1]];L[k+1].open=true}
+ else if(a==="add-excl"){st.excl.push({id:null,name:"",on:true});st.preset=""}
+ else if(a==="del-excl"){st.excl.splice(k,1);st.preset=""}
+ else if(a==="reset-excl"){const on=new Set(st.excl.filter(e=>e.on&&e.id!=null).map(e=>e.id));st.excl=defExcl();st.excl.forEach(e=>e.on=on.has(e.id))}
+ else if(a==="reset-principles")$("principles").value=PRINCIPLES;
+ else if(a.startsWith("db-")||a.startsWith("file-"))return store(a);
+ drawSide();render();
+ if(a==="add-item"){const t=document.querySelector(`[data-f="name"][data-k="${L.length-1}"]`);t&&t.focus()}
+ if(a==="add-excl"){const t=document.querySelector(`[data-xf="${st.excl.length-1}"]`);t&&t.focus()}}
+let resetArmed=0;
+function confirmReset(){/* ダイアログを使わず、2回押しで確定 */const now=Date.now();if(now-resetArmed<4000){resetArmed=0;return true}resetArmed=now;msg("もう一度押すと、項目の文言を最初の状態に戻します");return false}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-p],[data-t],[data-act]");if(!t)return;
+ if(t.dataset.act)return act(t.dataset.act,+t.dataset.k);
+ if(t.dataset.p){applyPreset(t.dataset.p);drawSide()}else st.tab=t.dataset.t;render()});
+document.addEventListener("toggle",e=>{const d=e.target;if(d.tagName==="DETAILS"&&d.dataset.k!=null&&st.items[+d.dataset.k])st.items[+d.dataset.k].open=d.open},true);
+document.addEventListener("change",e=>{const t=e.target,d=t.dataset;
+ if(d.use!=null){st.items[+d.use].use=t.checked;st.preset="";drawSide()}
+ else if(d.rep!=null){st.items[+d.rep].rep=t.checked}
+ else if(d.on!=null){st.excl[+d.on].on=t.checked;st.preset=""}
+ else if(d.show){st.show[d.show]=t.checked?1:0;drawSide()}
+ else if(d.d){st.docs[d.d]=t.checked}
+ else if(t.name==="pol"){st.policy=t.value;st.items.forEach(x=>x.rep=t.value==="all"?true:!!x.r);drawSide()}
+ else return;
+ render()});
+document.addEventListener("input",e=>{const t=e.target,d=t.dataset;
+ if(d.f&&d.k!=null){st.items[+d.k][d.f]=t.value}
+ else if(d.xf!=null){st.excl[+d.xf].name=t.value}
+ else if(!FIELDS.includes(t.id))return;
+ render()});
+/* ブラウザ内（localStorage）に医療機関ごとに保存する */
+function localDb(){const K="gigi-saved-forms",subs=[];
+ const all=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch(e){return{}}};
+ const put=o=>{localStorage.setItem(K,JSON.stringify(o));const q=snapQ();subs.forEach(f=>f(q))};
+ const snapQ=()=>({docs:Object.entries(all()).map(([id,d])=>({id,data:()=>d})),metadata:{fromCache:false}});
+ return{doc:path=>{const id=path.split("/")[1];return{
+   set:async d=>{const o=all();o[id]=d;put(o)},
+   get:async()=>{const d=all()[id];return{exists:!!d,data:()=>d}},
+   delete:async()=>{const o=all();delete o[id];put(o)}}},
+  collection:()=>({onSnapshot:f=>{subs.push(f);setTimeout(()=>f(snapQ()),0);return()=>{}}})}}
+/* ---- 保存：claude の db（医療機関ごと・どの端末からでも開ける）＋ファイル書き出し ---- */
+const last=(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}})();
+let db=null,saved=[],curId=last.curId||null,dirty=!!last.dirty,delArmed=0;
+const fmtT=t=>{const d=new Date(t);return isNaN(d)?"":`${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,"0")}`};
+function showSaveState(t){const el=$("saveState");if(!el)return;
+ if(t){el.textContent=t;return}
+ const cur=saved.find(x=>x.id===curId);
+ el.textContent=!db?"この画面では、入力内容はこのブラウザにだけ保存されます。":cur?`「${cur.name}」${dirty?"（変更あり・未保存）":"を開いています"}　最終保存 ${fmtT(cur.updatedAt)}`:"まだ保存していません。「保存」を押すと、このパソコンのブラウザに医療機関ごとに残り、次回この一覧から開けます。"}
+function drawSaved(){const sel=$("savedList");
+ sel.innerHTML='<option value="">（新しい書式）</option>'+saved.map(x=>`<option value="${esc(x.id)}" ${x.id===curId?"selected":""}>${esc(x.name)}（${esc(fmtT(x.updatedAt))}）</option>`).join("");
+ showSaveState()}
+async function store(a){
+ if(a==="file-out"){if(!dl)return msg("この画面ではファイルに保存できません");
+  const s=snapshot();const name=`疑義照会プロトコル設定_${v("h_name")||"医療機関"}.json`.replace(/[\\/:*?"<>|]/g,"");
+  try{await dl.save({filename:name,data:new Blob([JSON.stringify({kind:"gigi-form",version:2,savedAt:new Date().toISOString(),...s},null,1)],{type:"application/json"})});msg("ファイルに保存しました")}catch(e){msg(e&&e.code==="declined"?"保存を取り消しました":"ファイルに保存できませんでした")}return}
+ if(!db)return showSaveState("この画面ではサインインした状態でないと保存できません。「ファイルに保存」を使ってください。");
+ if(a==="db-del"){if(!curId)return showSaveState("削除する書式を一覧から選んでください");
+  const now=Date.now();if(now-delArmed>4000){delArmed=now;return showSaveState("もう一度「削除」を押すと、この保存を削除します")}
+  delArmed=0;try{await db.doc("forms/"+curId).delete();curId=null;dirty=true;showSaveState("削除しました")}catch(e){showSaveState("削除できませんでした："+(e.message||e.code||e))}return}
+ const nm=(v("h_name")||"名称未設定")+(v("ver")?` 版${v("ver")}`:"");
+ let id=curId,name;
+ if(a==="db-saveas"||!id){id="f"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  let base=nm,i=2;name=base;while(saved.some(x=>x.name===name))name=`${base}（${i++}）`}
+ else name=(saved.find(x=>x.id===id)||{}).name||nm;
+ try{const now=new Date().toISOString();
+  await db.doc("forms/"+id).set({name,updatedAt:now,data:JSON.stringify(snapshot())});
+  curId=id;dirty=false;const ex=saved.find(x=>x.id===id);if(ex){ex.updatedAt=now}else saved.unshift({id,name,updatedAt:now});drawSaved();showSaveState(`「${name}」を保存しました`)}
+ catch(e){showSaveState("保存できませんでした："+(e.message||e.code||e))}}
+async function openSaved(id){
+ if(!id){curId=null;dirty=true;showSaveState();return}
+ try{const snap=await db.doc("forms/"+id).get();if(!snap.exists)return showSaveState("この保存は見つかりませんでした");
+  const d=snap.data();st={preset:"",items:defItems(),excl:defExcl(),show:{principles:1,excl:1,history:1},policy:"simple",docs:{agree:1,items:1,report:1,trace:1,amend:0},tab:st.tab};
+  FIELDS.forEach(f=>$(f).value="");applySaved(JSON.parse(d.data));curId=id;drawSide();render();dirty=false;drawSaved()}
+ catch(e){showSaveState("開けませんでした："+(e.message||e.code||e))}}
+$("savedList").addEventListener("change",e=>openSaved(e.target.value));
+$("fileIn").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+ try{const o=JSON.parse(await f.text());if(!o||!o.st)throw new Error("書式の設定ファイルではありません");
+  FIELDS.forEach(k=>$(k).value="");applySaved(o);curId=null;drawSide();render();drawSaved();showSaveState(`「${f.name}」を読み込みました。必要なら「保存」してください。`)}
+ catch(err){showSaveState("読み込めませんでした："+(err.message||err))}});
+(async()=>{let to=setTimeout(()=>showSaveState(),10000);
+ db=localDb();
+ if(!db){clearTimeout(to);showSaveState();return}
+ db.collection("forms").onSnapshot(q=>{clearTimeout(to);
+  saved=q.docs.map(d=>{const x=d.data();return{id:d.id,name:x.name||"名称未設定",updatedAt:x.updatedAt||""}}).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
+  if(curId&&!saved.some(x=>x.id===curId)&&!q.metadata?.fromCache)curId=null;drawSaved()},err=>{clearTimeout(to);showSaveState("保存一覧を読み込めませんでした："+(err.message||err.code||err))})})();
+/* ---- Excel: 12 列の格子に、ブロックを行として積む（A4 縦・明朝） ---- */
+const FONT="游明朝";
+function sheet(wb,name,blocks){
+ const ws=wb.addWorksheet(name,{pageSetup:{paperSize:9,orientation:"portrait",fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:.6,right:.6,top:.7,bottom:.7,header:.3,footer:.3}},views:[{showGridLines:false}]});
+ ws.columns=Array.from({length:12},()=>({width:7.6}));
+ const thin={style:"thin",color:{argb:"FF333333"}},bd={top:thin,left:thin,bottom:thin,right:thin};
+ let r=1;
+ const lines=(s,cols)=>toText(s).split("\n").reduce((n,l)=>n+Math.max(1,Math.ceil(l.length/(cols*3.9))),0);
+ for(const b of blocks){
+  if(b.t!=="table"){
+   ws.mergeCells(r,1,r,12);const c=ws.getCell(r,1);c.value=toCell(b.s);
+   const big=b.t==="title";
+   c.font={name:FONT,size:big?16:(b.t==="h"?11:10.5),bold:big||b.t==="h"};
+   c.alignment={wrapText:true,vertical:"top",horizontal:big||b.t==="sub"?"center":(b.t==="right"?"right":"left")};
+   ws.getRow(r).height=Math.max(big?30:18,lines(b.s,12)*(big?24:16));
+   if(b.t==="h")ws.getRow(r).height+=4;r++;if(big||b.t==="sub")r++;continue}
+  for(const [i,row] of b.rows.entries()){
+   let col=1,h=1;
+   row.forEach((cell,k)=>{const span=b.span[k]||1;if(span>1)ws.mergeCells(r,col,r,col+span-1);
+    for(let x=col;x<col+span;x++)ws.getCell(r,x).border=bd;
+    const c=ws.getCell(r,col);c.value=toCell(cell);
+    const head=i===0&&b.head;
+    c.font={name:FONT,size:10,bold:!!head};c.alignment={wrapText:true,vertical:"top",horizontal:head?"center":"left"};
+    if(head)for(let x=col;x<col+span;x++)ws.getCell(r,x).fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFF2F2F2"}};
+    h=Math.max(h,lines(cell,span));col+=span});
+   ws.getRow(r).height=Math.max(18,h*15);r++}
+  r++}
+ return ws}
+function inputSheet(wb){
+ const ws=wb.addWorksheet("入力",{properties:{tabColor:{argb:"FFF2C200"}},pageSetup:{paperSize:9,orientation:"portrait",fitToPage:true,fitToWidth:1,fitToHeight:0},views:[{showGridLines:false}]});
+ ws.columns=[{width:2},{width:22},{width:28},{width:56}];
+ const thin={style:"thin",color:{argb:"FF999999"}},bd={top:thin,left:thin,bottom:thin,right:thin};
+ ws.getCell("B1").value="入力欄（黄色のセルに入力すると、各書式に反映されます）";ws.getCell("B1").font={name:FONT,size:12,bold:true};
+ [["項目","入力","空欄のとき"],...[["issue","処方箋発行日","本日の日付"],["disp","調剤日","本日の日付"],["report","報告日","本日の日付"],["dept","診療科","「　　科」の下線"],["doc","処方医（医師・歯科医師名）","空白（宛名は下線）"],["pid","患者ID","空白"],["pname","患者氏名","空白"],["birth","生年月日","空白（年月日の枠）"],["pharm","報告者・担当薬剤師","空白"]].map(([k,a,c])=>[a,"",c,k])].forEach((row,i)=>{
+  const r=2+i;row.slice(0,3).forEach((t,j)=>{const c=ws.getCell(r,2+j);c.value=t;c.border=bd;c.font={name:FONT,size:11,bold:i===0};c.alignment={vertical:"middle",wrapText:true}});
+  ws.getRow(r).height=22;
+  if(i===0)for(let j=2;j<=4;j++)ws.getCell(r,j).fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFEFEFEF"}};
+  else{const c=ws.getCell(r,3);c.value=null;c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFFFF4C2"}};
+   if(["issue","disp","report","birth"].includes(row[3])){c.numFmt='yyyy"年"m"月"d"日"';c.dataValidation={type:"date",operator:"greaterThan",allowBlank:true,formulae:[new Date(1900,0,2)],showErrorMessage:true,errorTitle:"日付",error:"日付を 2026/12/5 のように入力してください"}}}});
+ ws.getCell("B13").value="日付は 2026/12/5 のように入力します。入力を消すと、空欄のときの表示に戻ります。";ws.getCell("B13").font={name:FONT,size:10,color:{argb:"FF5A5A57"}};
+ return ws}
+const msg=t=>$("msg").textContent=t;
+let dl=null;
+dl={save:async({filename,data})=>{const u=URL.createObjectURL(data),a=document.createElement("a");a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}};
+(async()=>{
+ if(!dl){$("dlbtn").disabled=true;msg("この画面ではダウンロードできません（プレビューのみ）")}})();
+$("dlbtn").addEventListener("click",async()=>{
+ const sel=DOCS.filter(([id])=>st.docs[id]);
+ if(!sel.length)return msg("ダウンロードする書式を選んでください");
+ if(!window.ExcelJS||!dl)return msg("Excel の準備ができていません。少し待ってからもう一度押してください");
+ try{msg("作成中…");const wb=new ExcelJS.Workbook();wb.creator=v("p_name")||"薬局";
+  if(sel.some(([id])=>id==="report"||id==="trace"))inputSheet(wb);
+  for(const [id,l] of sel)sheet(wb,l.replace(/[（）]/g,"").slice(0,28),build(id));
+  const buf=await wb.xlsx.writeBuffer();
+  const name=`疑義照会プロトコル書式_${v("h_name")||"医療機関"}_${(v("start")||"").replace(/-/g,"")||"未定"}.xlsx`.replace(/[\\/:*?"<>|]/g,"");
+  await dl.save({filename:name,data:new Blob([buf])});msg(`保存しました（${sel.length} シート）`)}
+ catch(e){msg(e&&e.code==="declined"?"保存を取り消しました":`保存できませんでした：${e&&(e.message||e.code)||e}`)}});
+drawSide();render();booting=false;
+}
+</script>
+</body>
+</html>
